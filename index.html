@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Hồ sơ nội bộ – Vân Phong</title>
+<link rel="icon" href="logo.png">
+<style>
+:root{--navy:#0E2F5A;--navy2:#163f74;--or:#F07C1B;--bg:#eef2f6;--card:#fff;--line:#dde3ea;--txt:#1c2733;--mut:#6b7684;--ok:#1f9d55;--err:#d64545}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 "Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt)}
+.hide{display:none!important}
+button{font-family:inherit;cursor:pointer}
+a{color:var(--navy2)}
+.btn{border:1px solid var(--line);background:#fff;color:var(--txt);border-radius:8px;padding:7px 14px;font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.btn:hover{border-color:var(--navy2)}
+.btn.pri{background:var(--or);border-color:var(--or);color:#fff;font-weight:600}
+.btn.pri:hover{filter:brightness(1.05)}
+.btn.sm{padding:4px 10px;font-size:13px}
+.btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+.in{width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:inherit;background:#fff}
+.in:focus{outline:2px solid rgba(240,124,27,.35);border-color:var(--or)}
+label.f{display:block;font-size:13px;font-weight:600;margin:12px 0 4px;color:var(--mut)}
+.muted{color:var(--mut)}
+/* login */
+#vLogin{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--navy) 0%,#1d4f8c 100%);padding:20px}
+.lg{background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:34px 32px;width:100%;max-width:400px}
+.lg img{display:block;height:46px;margin:0 auto 14px}
+.lg h1{font-size:19px;text-align:center;margin:0;color:var(--navy)}
+.lg .sub{text-align:center;font-size:13px;margin-bottom:6px}
+#lgMsg{min-height:20px;font-size:13.5px;margin-top:10px;color:var(--err)}
+/* app */
+header.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;display:flex;align-items:center;gap:16px;padding:9px 18px}
+header.top .logo{background:#fff;border-radius:6px;padding:3px 8px;display:flex;cursor:pointer}
+header.top .logo img{height:26px}
+header.top .tt{font-weight:700;white-space:nowrap}
+.srch{position:relative;flex:1;max-width:560px}
+.srch input{width:100%;border:0;border-radius:20px;padding:8px 14px 8px 34px;font:inherit}
+.srch span{position:absolute;left:12px;top:50%;transform:translateY(-50%)}
+.who{font-size:13px;text-align:right;line-height:1.25;margin-left:auto}
+.who b{display:block}
+.wrap{display:flex;min-height:calc(100vh - 52px)}
+nav.side{width:220px;flex:none;background:#fff;border-right:1px solid var(--line);padding:14px 10px}
+nav.side a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;text-decoration:none;color:var(--txt);font-weight:600;margin-bottom:2px}
+nav.side a:hover{background:#f3f6f9}
+nav.side a.on{background:#fff4ea;color:var(--or)}
+nav.side .sep{height:1px;background:var(--line);margin:10px 6px}
+main{flex:1;padding:20px 24px;min-width:0}
+.crumb{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:14px;margin-bottom:14px}
+.crumb a{text-decoration:none;cursor:pointer}
+.crumb a:hover{text-decoration:underline}
+.crumb i{color:var(--mut);font-style:normal}
+h2{margin:0 0 4px;color:var(--navy);font-size:22px}
+.years{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin:14px 0 20px}
+.yr{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;cursor:pointer;text-align:center}
+.yr:hover{border-color:var(--or);box-shadow:0 4px 14px rgba(14,47,90,.08)}
+.yr b{display:block;font-size:24px;color:var(--navy)}
+.yr.cur{border-color:var(--or);background:#fff9f3}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th,td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--line);font-size:14px;vertical-align:middle}
+th{background:#f6f8fb;font-size:12.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--mut)}
+tr.row{cursor:pointer}
+tr.row:hover td{background:#fafbfd}
+td.nm{word-break:break-word}
+td.nm .ic{margin-right:8px}
+td.ac{white-space:nowrap;text-align:right}
+td.sz,td.dt{white-space:nowrap;color:var(--mut);font-size:13px}
+.empty{padding:30px;text-align:center;color:var(--mut)}
+.loading{padding:30px;text-align:center;color:var(--mut)}
+.note{background:#fff4ea;border:1px solid #f6c89f;border-radius:8px;padding:8px 12px;font-size:13.5px;margin-bottom:14px}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;border-radius:10px;padding:1px 8px;background:#e8eef6;color:var(--navy2);margin-right:4px}
+.badge.a{background:#fde8d6;color:#b45309}
+/* modal */
+#mdl{position:fixed;inset:0;background:rgba(10,20,35,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+#mdl .box{background:#fff;border-radius:12px;width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:22px}
+#viewer{position:fixed;inset:0;z-index:60;background:rgba(10,20,35,.85);display:flex;flex-direction:column}
+#viewer .bar{display:flex;align-items:center;gap:10px;padding:10px 16px;color:#fff}
+#viewer .bar b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#viewer .body{flex:1;display:flex;align-items:center;justify-content:center;padding:0 16px 16px;min-height:0}
+#viewer iframe{width:100%;height:100%;border:0;background:#fff;border-radius:6px}
+#viewer img{max-width:100%;max-height:100%;background:#fff}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#1c2733;color:#fff;padding:9px 18px;border-radius:8px;font-size:14px;z-index:70;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+#toast.err{background:var(--err)}
+.demo{background:var(--or);color:#fff;text-align:center;font-size:12.5px;font-weight:600;padding:4px}
+@media(max-width:800px){
+ nav.side{position:fixed;left:0;top:52px;bottom:0;z-index:15;transform:translateX(-100%);transition:.2s;box-shadow:4px 0 20px rgba(0,0,0,.15)}
+ nav.side.open{transform:none}
+ #menuBtn{display:inline-flex!important}
+ .srch{min-width:0}
+ header.top .tt,.who{display:none}
+ main{padding:14px}
+ td.sz,th.sz,td.dt,th.dt{display:none}
+ header.top{gap:8px;padding:8px 10px}
+ header.top .logo img{height:20px}
+ .hb .t{display:none}
+ .srch input{padding-left:30px}
+}
+</style>
+</head>
+<body>
+<div id="demoBar" class="demo hide">CHẾ ĐỘ XEM THỬ – chưa nối máy chủ, dữ liệu là ví dụ</div>
+
+<!-- ĐĂNG NHẬP -->
+<section id="vLogin">
+ <form class="lg" onsubmit="doLogin();return false">
+  <img src="logo.png" alt="Vân Phong">
+  <h1>HỒ SƠ NỘI BỘ</h1>
+  <div class="sub muted">Công ty TNHH Kỹ thuật và Thương mại Vân Phong</div>
+  <label class="f" for="lgU">Tên đăng nhập</label>
+  <input class="in" id="lgU" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+  <label class="f" for="lgP">Mật khẩu</label>
+  <input class="in" id="lgP" type="password" autocomplete="current-password" required>
+  <label style="display:flex;gap:8px;align-items:center;font-size:13.5px;margin-top:12px"><input type="checkbox" id="lgNho"> Ghi nhớ trên máy này (12 giờ)</label>
+  <div id="lgMsg"></div>
+  <button class="btn pri" id="lgBtn" style="width:100%;justify-content:center;margin-top:6px;padding:10px">Đăng nhập</button>
+  <div class="muted" style="font-size:12.5px;text-align:center;margin-top:16px">Chỉ dành cho người được cấp tài khoản.<br>Quên mật khẩu: liên hệ quản trị (08.9999.0683).</div>
+ </form>
+</section>
+
+<!-- ỨNG DỤNG -->
+<section id="vApp" class="hide">
+ <header class="top">
+  <button id="menuBtn" class="btn sm ghost hide" onclick="$('side').classList.toggle('open')">☰</button>
+  <div class="logo" onclick="go('')"><img src="logo.png" alt="Vân Phong"></div>
+  <div class="tt">Hồ sơ nội bộ</div>
+  <div class="srch"><span>🔍</span><input id="q" placeholder="Tìm hợp đồng, hóa đơn theo tên file…" autocomplete="off" onkeydown="if(event.key==='Enter')timKiem()"></div>
+  <div class="who"><b id="whoTen"></b><span id="whoQ"></span></div>
+  <button class="btn sm ghost hb" onclick="moDoiMK()" title="Đổi mật khẩu">🔑<span class="t"> Đổi MK</span></button>
+  <button class="btn sm ghost hb" onclick="dangXuat()" title="Đăng xuất">⏻<span class="t"> Thoát</span></button>
+ </header>
+ <div class="wrap">
+  <nav class="side" id="side"></nav>
+  <main id="main"></main>
+ </div>
+</section>
+
+<div id="mdl" class="hide" onclick="if(event.target===this)dongM()"><div class="box" id="mdlBox"></div></div>
+<div id="viewer" class="hide"><div class="bar"><b id="vwTen"></b><button class="btn sm" id="vwTai">⬇ Tải về</button><button class="btn sm" onclick="dongXem()">✕ Đóng</button></div><div class="body" id="vwBody"></div></div>
+<div id="toast" class="hide"></div>
+
+<script>
+/* ===== CẤU HÌNH: dán đường link /exec của Apps Script vào đây ===== */
+const API = 'https://script.google.com/macros/s/AKfycbwYDoiglv15G58Hr17UUqXYVA9Q3_enoTtYvoF-Gne7muJQcjWGC2lRq-OUdcRCy5bs/exec';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ST = { tk: '', me: null, goc: [], cache: {} };
+const QTEN = { admin: 'Quản trị', hd: 'Hợp đồng', hdon: 'Hóa đơn' };
+const ICON_GOC = { hd: '📑', hdon: '🧾' };
+
+/* ---- lưu phiên (sessionStorage, hoặc localStorage nếu "Ghi nhớ") ---- */
+function luuPhien(nho) { try { const v = JSON.stringify({ tk: ST.tk, me: ST.me, goc: ST.goc, han: Date.now() + 12 * 3600e3 }); (nho ? localStorage : sessionStorage).setItem('vp_hd', v); } catch (e) {} }
+function docPhien() { for (const s of [sessionStorage, localStorage]) { try { const v = JSON.parse(s.getItem('vp_hd') || 'null'); if (v && v.tk && v.han > Date.now()) return v; } catch (e) {} } return null; }
+function xoaPhien() { try { sessionStorage.removeItem('vp_hd'); localStorage.removeItem('vp_hd'); } catch (e) {} }
+
+/* ---- gọi máy chủ ---- */
+async function api(action, data) {
+  if (!API) throw new Error('Chưa cấu hình máy chủ');
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, tk: ST.tk }, data || {})) });
+  const j = await r.json();
+  if (!j.ok) { if (j.het) { hetPhien(); } const e = new Error(j.err || 'Lỗi máy chủ'); e.url = j.url; throw e; }
+  return j;
+}
+function hetPhien() { xoaPhien(); ST.tk = ''; toast('Phiên đăng nhập đã hết – đăng nhập lại', 1); hienLogin(); }
+
+function toast(m, err) { const t = $('toast'); t.textContent = m; t.className = err ? 'err' : ''; clearTimeout(t._h); t._h = setTimeout(() => t.className = 'hide', 3500); }
+function moM(h) { $('mdlBox').innerHTML = h; $('mdl').classList.remove('hide'); }
+function dongM() { $('mdl').classList.add('hide'); }
+
+/* ===== ĐĂNG NHẬP ===== */
+async function doLogin() {
+  const u = $('lgU').value.trim().toLowerCase(), p = $('lgP').value;
+  $('lgMsg').textContent = ''; $('lgBtn').disabled = true; $('lgBtn').textContent = 'Đang kiểm tra…';
+  try {
+    const r = await api('login', { u, p });
+    ST.tk = r.tk; ST.me = r.me; ST.goc = r.goc; luuPhien($('lgNho').checked);
+    $('lgP').value = ''; hienApp();
+  } catch (e) { $('lgMsg').textContent = e.message; }
+  finally { $('lgBtn').disabled = false; $('lgBtn').textContent = 'Đăng nhập'; }
+}
+function dangXuat() { xoaPhien(); ST.tk = ''; ST.me = null; ST.cache = {}; location.hash = ''; hienLogin(); }
+function hienLogin() { $('vApp').classList.add('hide'); $('vLogin').classList.remove('hide'); dongXem(); dongM(); setTimeout(() => $('lgU').focus(), 50); }
+function laAdmin() { return ST.me && ST.me.quyen.includes('admin'); }
+
+function hienApp() {
+  $('vLogin').classList.add('hide'); $('vApp').classList.remove('hide');
+  $('whoTen').textContent = ST.me.ten || ST.me.u;
+  $('whoQ').innerHTML = ST.me.quyen.map(q => '<span class="badge' + (q === 'admin' ? ' a' : '') + '">' + QTEN[q] + '</span>').join('');
+  let h = ST.goc.map(g => `<a href="#${g.k}" data-k="${g.k}">${ICON_GOC[g.k] || '📁'} ${esc(g.ten)}</a>`).join('');
+  if (laAdmin()) h += '<div class="sep"></div><a href="#taikhoan" data-k="taikhoan">👥 Tài khoản</a><a href="#nhatky" data-k="nhatky">🕘 Nhật ký truy cập</a>';
+  $('side').innerHTML = h;
+  route();
+}
+
+/* ===== ĐIỀU HƯỚNG (#hd, #hd/<idThưMục>, #tim/<từ khóa>) ===== */
+function go(h) { location.hash = h; }
+window.addEventListener('hashchange', () => { if (ST.tk) route(); });
+function route() {
+  $('side').classList.remove('open');
+  const h = decodeURIComponent(location.hash.slice(1)); const [k, id] = h.split('/');
+  document.querySelectorAll('nav.side a').forEach(a => a.classList.toggle('on', a.dataset.k === k));
+  if (k === 'taikhoan' && laAdmin()) return trangTK();
+  if (k === 'nhatky' && laAdmin()) return trangLog();
+  if (k === 'tim') return hienTim(h.slice(4));
+  if (ST.goc.some(g => g.k === k)) return moThuMuc(k, id || '');
+  return trangChu();
+}
+
+function trangChu() {
+  document.querySelectorAll('nav.side a').forEach(a => a.classList.remove('on'));
+  $('main').innerHTML = `<h2>Xin chào, ${esc(ST.me.ten || ST.me.u)}</h2><div class="muted">Chọn mục hồ sơ cần xem.</div>
+   <div class="years" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${ST.goc.map(g => `<div class="yr" onclick="go('${g.k}')"><b style="font-size:34px">${ICON_GOC[g.k] || '📁'}</b>${esc(g.ten)}</div>`).join('')}</div>`;
+}
+
+/* ===== DUYỆT THƯ MỤC ===== */
+const laNam = s => /^(19|20)\d\d$/.test(String(s).trim());
+async function moThuMuc(k, id) {
+  const g = ST.goc.find(x => x.k === k);
+  $('main').innerHTML = '<div class="loading">Đang tải…</div>';
+  const key = k + '/' + id;
+  let d = ST.cache[key];
+  try { if (!d) { d = await api('list', { k, id }); ST.cache[key] = d; } }
+  catch (e) { $('main').innerHTML = '<div class="empty">⚠️ ' + esc(e.message) + '</div>'; return; }
+  if (location.hash.slice(1).split('/')[0] !== k) return;
+  const crumb = [`<a onclick="go('${k}')">${ICON_GOC[k] || ''} ${esc(g.ten)}</a>`].concat(d.duongDan.map((p, i) => i === d.duongDan.length - 1 ? `<b>${esc(p.ten)}</b>` : `<a onclick="go('${k}/${p.id}')">${esc(p.ten)}</a>`)).join(' <i>›</i> ');
+  const nam = d.thuMuc.filter(f => laNam(f.ten)).sort((a, b) => b.ten.localeCompare(a.ten));
+  const khac = d.thuMuc.filter(f => !laNam(f.ten));
+  const tieuDe = d.duongDan.length ? d.duongDan[d.duongDan.length - 1].ten : g.ten;
+  let h = `<div class="crumb">${crumb}</div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="flex:1">${esc(tieuDe)}</h2>
+   <button class="btn sm" onclick="lamMoi('${k}','${id}')">↻ Làm mới</button>${d.duongDan.length ? `<button class="btn sm" onclick="history.back()">← Quay lại</button>` : ''}</div>
+   <div class="muted" style="margin-bottom:6px">${d.thuMuc.length} thư mục · ${d.tep.length} file</div>`;
+  if (nam.length) h += '<div class="years">' + nam.map(f => `<div class="yr" onclick="go('${k}/${f.id}')"><b>${esc(f.ten)}</b><span class="muted">Năm</span></div>`).join('') + '</div>';
+  if (khac.length || d.tep.length) {
+    h += '<div class="card"><table><thead><tr><th>Tên</th><th class="sz">Dung lượng</th><th class="dt">Cập nhật</th><th></th></tr></thead><tbody>';
+    h += khac.map(f => `<tr class="row" onclick="go('${k}/${f.id}')"><td class="nm"><span class="ic">📁</span>${esc(f.ten)}</td><td class="sz">—</td><td class="dt">${ngay(f.sua)}</td><td class="ac"><span class="muted">Mở ›</span></td></tr>`).join('');
+    h += d.tep.map(dongTep).join('');
+    h += '</tbody></table></div>';
+  } else if (!nam.length) h += '<div class="card empty">Thư mục trống</div>';
+  $('main').innerHTML = h; window.scrollTo(0, 0);
+}
+function lamMoi(k, id) { delete ST.cache[k + '/' + id]; moThuMuc(k, id); }
+function dongTep(f) {
+  const xem = coTheXem(f.mime);
+  return `<tr class="row" onclick="${xem ? `moTep('${f.id}')` : `taiTep('${f.id}')`}"><td class="nm"><span class="ic">${icon(f)}</span>${esc(f.ten)}${f.noi !== undefined ? `<div class="muted" style="font-size:12.5px">${esc((ST.goc.find(g => g.k === f.k) || {}).ten || '')}${f.noi ? ' / ' + esc(f.noi) : ''}</div>` : ''}</td>
+   <td class="sz">${kb(f.kb)}</td><td class="dt">${ngay(f.sua)}</td>
+   <td class="ac" onclick="event.stopPropagation()">${xem ? `<button class="btn sm" onclick="moTep('${f.id}')">👁 Xem</button> ` : ''}<button class="btn sm" onclick="taiTep('${f.id}')">⬇</button></td></tr>`;
+}
+const coTheXem = m => /pdf|image\/|google-apps\.(document|spreadsheet|presentation)/.test(m || '');
+function icon(f) { const m = f.mime || '', n = (f.ten || '').toLowerCase();
+  if (/pdf/.test(m)) return '📕'; if (/image/.test(m)) return '🖼️';
+  if (/sheet|excel/.test(m) || /\.xlsx?$/.test(n)) return '📗'; if (/word|document/.test(m) || /\.docx?$/.test(n)) return '📘';
+  if (/zip|rar|7z/.test(m)) return '🗜️'; return '📄'; }
+const kb = k => k == null ? '' : k < 1024 ? k + ' KB' : (k / 1024).toFixed(1) + ' MB';
+const ngay = t => { if (!t) return ''; const d = new Date(t); return d.toLocaleDateString('vi-VN') + ' ' + d.toTimeString().slice(0, 5); };
+
+/* ===== XEM / TẢI FILE ===== */
+async function layTep(id, tai) {
+  toast('Đang tải file…');
+  try { const r = await api('file', { id, tai: !!tai });
+    const bin = atob(r.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    $('toast').className = 'hide';
+    return { ten: r.ten, mime: r.mime, url: URL.createObjectURL(new Blob([u8], { type: r.mime })) };
+  } catch (e) {
+    if (e.url) moM(`<h3 style="margin-top:0">File lớn</h3><p>${esc(e.message)}</p><div style="text-align:right"><a class="btn pri" href="${esc(e.url)}" target="_blank" rel="noopener">Mở trên Drive</a> <button class="btn" onclick="dongM()">Đóng</button></div>`);
+    else toast(e.message, 1);
+    return null; }
+}
+let VW = null;
+async function moTep(id) {
+  const f = await layTep(id); if (!f) return;
+  VW = f; $('vwTen').textContent = f.ten;
+  $('vwBody').innerHTML = /image/.test(f.mime) ? `<img src="${f.url}" alt="">` : `<iframe src="${f.url}"></iframe>`;
+  $('vwTai').onclick = () => luuVe(f);
+  $('viewer').classList.remove('hide');
+}
+function dongXem() { $('viewer').classList.add('hide'); $('vwBody').innerHTML = ''; if (VW) { setTimeout(() => URL.revokeObjectURL(VW.url), 1000); VW = null; } }
+async function taiTep(id) { const f = await layTep(id, true); if (f) { luuVe(f); setTimeout(() => URL.revokeObjectURL(f.url), 60000); } }
+function luuVe(f) { const a = document.createElement('a'); a.href = f.url; a.download = f.ten; document.body.appendChild(a); a.click(); a.remove(); }
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { dongXem(); dongM(); } });
+
+/* ===== TÌM KIẾM ===== */
+function timKiem() { const q = $('q').value.trim(); if (q.length < 2) { toast('Gõ ít nhất 2 ký tự', 1); return; } go('tim/' + encodeURIComponent(q)); }
+async function hienTim(q) {
+  $('q').value = q; document.querySelectorAll('nav.side a').forEach(a => a.classList.remove('on'));
+  $('main').innerHTML = '<div class="loading">Đang tìm “' + esc(q) + '”…</div>';
+  try { const r = await api('search', { q });
+    const tm = r.kq.filter(x => x.thuMuc), tp = r.kq.filter(x => !x.thuMuc);
+    let h = `<h2>Kết quả tìm “${esc(q)}”</h2><div class="muted" style="margin-bottom:12px">${r.kq.length} kết quả${r.kq.length >= 60 ? ' (hiện 60 đầu tiên – gõ cụ thể hơn)' : ''}</div>`;
+    if (!r.kq.length) h += '<div class="card empty">Không tìm thấy. Thử từ khóa khác: số HĐ, tên đối tác, số hóa đơn…</div>';
+    else { h += '<div class="card"><table><thead><tr><th>Tên</th><th class="sz">Dung lượng</th><th class="dt">Cập nhật</th><th></th></tr></thead><tbody>';
+      h += tm.map(f => `<tr class="row" onclick="go('${f.k}/${f.id}')"><td class="nm"><span class="ic">📁</span>${esc(f.ten)}<div class="muted" style="font-size:12.5px">${esc((ST.goc.find(g => g.k === f.k) || {}).ten || '')}${f.noi ? ' / ' + esc(f.noi) : ''}</div></td><td class="sz">—</td><td class="dt">${ngay(f.sua)}</td><td class="ac"><span class="muted">Mở ›</span></td></tr>`).join('');
+      h += tp.map(dongTep).join('') + '</tbody></table></div>'; }
+    $('main').innerHTML = h;
+  } catch (e) { $('main').innerHTML = '<div class="empty">⚠️ ' + esc(e.message) + '</div>'; }
+}
+
+/* ===== ĐỔI MẬT KHẨU ===== */
+function moDoiMK() {
+  moM(`<h3 style="margin-top:0">Đổi mật khẩu</h3><form onsubmit="doiMK();return false">
+   <label class="f">Mật khẩu hiện tại</label><input class="in" id="mkCu" type="password" autocomplete="current-password" required>
+   <label class="f">Mật khẩu mới (ít nhất 8 ký tự)</label><input class="in" id="mkMoi" type="password" autocomplete="new-password" minlength="8" required>
+   <label class="f">Nhập lại mật khẩu mới</label><input class="in" id="mkMoi2" type="password" autocomplete="new-password" required>
+   <div id="mkMsg" style="color:var(--err);font-size:13.5px;min-height:20px;margin-top:8px"></div>
+   <div style="text-align:right"><button type="button" class="btn" onclick="dongM()">Hủy</button> <button class="btn pri">Lưu</button></div></form>`);
+}
+async function doiMK() {
+  if ($('mkMoi').value !== $('mkMoi2').value) { $('mkMsg').textContent = 'Hai lần nhập mật khẩu mới không khớp'; return; }
+  try { const r = await api('doiMK', { cu: $('mkCu').value, moi: $('mkMoi').value }); ST.tk = r.tk; luuPhien(!!(() => { try { return localStorage.getItem('vp_hd'); } catch (e) {} })()); dongM(); toast('Đã đổi mật khẩu'); }
+  catch (e) { $('mkMsg').textContent = e.message; }
+}
+
+/* ===== QUẢN TRỊ TÀI KHOẢN ===== */
+let DSTK = [];
+async function trangTK() {
+  $('main').innerHTML = '<div class="loading">Đang tải…</div>';
+  try { DSTK = (await api('users')).users; } catch (e) { $('main').innerHTML = '<div class="empty">⚠️ ' + esc(e.message) + '</div>'; return; }
+  $('main').innerHTML = `<div style="display:flex;align-items:center;gap:10px"><h2 style="flex:1">Tài khoản</h2><button class="btn pri" onclick="suaTK()">＋ Thêm tài khoản</button></div>
+   <div class="muted" style="margin-bottom:12px">Quyền <b>Hợp đồng</b> / <b>Hóa đơn</b>: chỉ xem được mục đó. <b>Quản trị</b>: xem tất cả và quản lý tài khoản.</div>
+   <div class="card"><table><thead><tr><th>Tên đăng nhập</th><th>Họ tên</th><th>Quyền</th><th class="dt">Đăng nhập gần nhất</th><th></th></tr></thead><tbody>
+   ${DSTK.map((x, i) => `<tr><td><b>${esc(x.u)}</b>${x.khoa ? ' <span class="badge a">Khóa</span>' : ''}</td><td>${esc(x.ten)}</td><td>${x.quyen.map(q => '<span class="badge' + (q === 'admin' ? ' a' : '') + '">' + QTEN[q] + '</span>').join('')}</td><td class="dt">${esc(x.lanCuoi)}</td>
+   <td class="ac"><button class="btn sm" onclick="suaTK(${i})">Sửa</button> ${x.u !== ST.me.u ? `<button class="btn sm" onclick="xoaTK(${i})">Xóa</button>` : ''}</td></tr>`).join('')}
+   </tbody></table></div>`;
+}
+function suaTK(i) {
+  const x = i == null ? { u: '', ten: '', quyen: ['hd'], khoa: false } : DSTK[i], moi = i == null;
+  const cb = q => `<label style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" class="tkQ" value="${q}" ${x.quyen.includes(q) ? 'checked' : ''}> ${QTEN[q]}</label>`;
+  moM(`<h3 style="margin-top:0">${moi ? 'Thêm tài khoản' : 'Sửa tài khoản ' + esc(x.u)}</h3><form onsubmit="luuTK(${moi});return false">
+   <label class="f">Tên đăng nhập (chữ không dấu, VD: tramhn)</label><input class="in" id="tkU" value="${esc(x.u)}" ${moi ? '' : 'readonly'} pattern="[a-z0-9._\\-]{3,30}" required>
+   <label class="f">Họ và tên</label><input class="in" id="tkTen" value="${esc(x.ten)}" required>
+   <label class="f">Quyền</label>${cb('hd')}${cb('hdon')}${cb('admin')}
+   <label class="f">${moi ? 'Mật khẩu ban đầu (ít nhất 8 ký tự)' : 'Đặt lại mật khẩu (để trống nếu giữ nguyên)'}</label><input class="in" id="tkMK" type="text" autocomplete="off" ${moi ? 'required minlength="8"' : ''}>
+   ${moi ? '' : `<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="tkKhoa" ${x.khoa ? 'checked' : ''}> Khóa tài khoản (không cho đăng nhập)</label>`}
+   <div id="tkMsg" style="color:var(--err);font-size:13.5px;min-height:20px;margin-top:8px"></div>
+   <div style="text-align:right"><button type="button" class="btn" onclick="dongM()">Hủy</button> <button class="btn pri">Lưu</button></div></form>`);
+}
+async function luuTK(moi) {
+  const user = { u: $('tkU').value.trim().toLowerCase(), ten: $('tkTen').value.trim(), quyen: [...document.querySelectorAll('.tkQ:checked')].map(c => c.value), mk: $('tkMK').value };
+  if ($('tkKhoa')) user.khoa = $('tkKhoa').checked;
+  if (!user.quyen.length) { $('tkMsg').textContent = 'Chọn ít nhất một quyền'; return; }
+  try { await api('userSave', { user }); dongM(); toast('Đã lưu tài khoản ' + user.u); trangTK(); } catch (e) { $('tkMsg').textContent = e.message; }
+}
+function xoaTK(i) {
+  const x = DSTK[i];
+  moM(`<h3 style="margin-top:0">Xóa tài khoản?</h3><p>Xóa <b>${esc(x.u)}</b> – ${esc(x.ten)}. Người này sẽ không đăng nhập được nữa. Hồ sơ trên Drive không bị ảnh hưởng.</p>
+   <div style="text-align:right"><button class="btn" onclick="dongM()">Hủy</button> <button class="btn pri" style="background:var(--err);border-color:var(--err)" onclick="xoaTK2('${esc(x.u)}')">Xóa</button></div>`);
+}
+async function xoaTK2(u) { try { await api('userDel', { u }); dongM(); toast('Đã xóa ' + u); trangTK(); } catch (e) { toast(e.message, 1); } }
+
+async function trangLog() {
+  $('main').innerHTML = '<div class="loading">Đang tải…</div>';
+  try { const r = await api('log');
+    $('main').innerHTML = `<h2>Nhật ký truy cập</h2><div class="muted" style="margin-bottom:12px">200 lượt gần nhất. Toàn bộ nhật ký lưu ở Google Sheet “HD-Vanphong-Nhat-ky”.</div>
+     <div class="card"><table><thead><tr><th>Thời gian</th><th>Tài khoản</th><th>Việc</th></tr></thead><tbody>${r.log.map(l => `<tr><td class="dt">${esc(l[0])}</td><td>${esc(l[1])}</td><td>${esc(l[2])}</td></tr>`).join('') || '<tr><td colspan="3" class="empty">Chưa có</td></tr>'}</tbody></table></div>`;
+  } catch (e) { $('main').innerHTML = '<div class="empty">⚠️ ' + esc(e.message) + '</div>'; }
+}
+
+
+/* ===== KHỞI ĐỘNG ===== */
+(function () {
+  const s = docPhien();
+  if (s) { ST.tk = s.tk; ST.me = s.me; ST.goc = s.goc; hienApp(); } else hienLogin();
+})();
+</script>
+</body>
+</html>
