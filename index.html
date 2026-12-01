@@ -148,8 +148,8 @@ const API = 'https://script.google.com/macros/s/AKfycbwYDoiglv15G58Hr17UUqXYVA9Q
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ST = { tk: '', me: null, goc: [], cache: {} };
-const QTEN = { admin: 'Quản trị', hd: 'Hợp đồng', hdon: 'Hóa đơn' };
-const ICON_GOC = { hd: '📑', hdon: '🧾' };
+const QTEN = { admin: 'Quản trị', hd: 'Hợp đồng', hdon: 'Hóa đơn', tram: 'Hồ sơ Trâm' };
+const ICON_GOC = { hd: '📑', hdon: '🧾', tram: '🗂️' };
 
 /* ---- lưu phiên (sessionStorage, hoặc localStorage nếu "Ghi nhớ") ---- */
 function luuPhien(nho) { try { const v = JSON.stringify({ tk: ST.tk, me: ST.me, goc: ST.goc, han: Date.now() + 12 * 3600e3 }); (nho ? localStorage : sessionStorage).setItem('vp_hd', v); } catch (e) {} }
@@ -330,7 +330,7 @@ function suaTK(i) {
   moM(`<h3 style="margin-top:0">${moi ? 'Thêm tài khoản' : 'Sửa tài khoản ' + esc(x.u)}</h3><form onsubmit="luuTK(${moi});return false">
    <label class="f">Tên đăng nhập (chữ không dấu, VD: tramhn)</label><input class="in" id="tkU" value="${esc(x.u)}" ${moi ? '' : 'readonly'} pattern="[a-z0-9._\\-]{3,30}" required>
    <label class="f">Họ và tên</label><input class="in" id="tkTen" value="${esc(x.ten)}" required>
-   <label class="f">Quyền</label>${cb('hd')}${cb('hdon')}${cb('admin')}
+   <label class="f">Quyền</label>${cb('hd')}${cb('hdon')}${cb('tram')}${cb('admin')}
    <label class="f">${moi ? 'Mật khẩu ban đầu (ít nhất 8 ký tự)' : 'Đặt lại mật khẩu (để trống nếu giữ nguyên)'}</label><input class="in" id="tkMK" type="text" autocomplete="off" ${moi ? 'required minlength="8"' : ''}>
    ${moi ? '' : `<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="tkKhoa" ${x.khoa ? 'checked' : ''}> Khóa tài khoản (không cho đăng nhập)</label>`}
    <div id="tkMsg" style="color:var(--err);font-size:13.5px;min-height:20px;margin-top:8px"></div>
