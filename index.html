@@ -103,8 +103,41 @@ td.sz,td.dt{white-space:nowrap;color:var(--mut);font-size:13px}
  header.top{gap:8px;padding:8px 10px}
  header.top .logo img{height:20px}
  .hb .t{display:none}
- .srch input{padding-left:30px}
+ .srch input{padding-left:30px;font-size:16px}
+ .in,select,input{font-size:16px}
+ nav.side{width:250px}
+ nav.side a{padding:13px 14px;font-size:16px}
+ #nenMenu.on{display:block}
+ h2{font-size:19px}
+ .btn{min-height:38px}
+ .btn.sm{min-height:34px;padding:5px 12px}
+ td.ac .btn{min-height:36px}
+ tr.row td{padding:12px 10px}
+ .thes>.card{flex:1 1 calc(50% - 6px)!important;min-width:0!important;padding:10px 12px!important}
+ .thes>.card>div:last-child{font-size:22px!important}
+ .thes>.card.tien>div:last-child{font-size:20px!important}
+ .thes>.card.tien{flex-basis:100%!important}
+ /* bảng tổng hợp thành thẻ */
+ .thtb{background:transparent;border:0;overflow:visible!important}
+ .thtb thead{display:none}
+ .thtb table,.thtb tbody{display:block}
+ .thtb tr{display:block;background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:10px 12px}
+ .thtb td{display:flex;gap:10px;border:0;padding:4px 0;font-size:14.5px;min-width:0!important}
+ .thtb td.dt{display:flex;color:var(--txt);font-size:14.5px}
+ .thtb td::before{content:attr(data-l);flex:none;width:96px;color:var(--mut);font-size:12.5px;padding-top:2px}
+ .thtb td.nm{display:block;font-size:15.5px;padding-bottom:8px;margin-bottom:4px;border-bottom:1px dashed var(--line)}
+ .thtb td.nm::before{display:none}
+ .thtb td.so{justify-content:flex-start!important;text-align:left!important;font-weight:700;color:var(--navy)}
+ .thtb td .kt{display:flex;flex-direction:column;gap:6px}
+ .thtb td .kt a{font-size:14px!important;padding:2px 0}
+ #viewer .bar{padding:8px 10px;gap:6px}
+ #viewer .body{padding:0 0 0}
+ #viewer .docx{padding:18px 16px!important;font-size:15px!important}
+ .pdfv canvas{width:100%!important;height:auto!important}
 }
+#nenMenu{display:none;position:fixed;inset:0;top:52px;background:rgba(10,20,35,.35);z-index:14}
+.pdfv{width:100%;height:100%;overflow:auto;background:#525659;padding:8px;-webkit-overflow-scrolling:touch}
+.pdfv canvas{display:block;margin:0 auto 8px;background:#fff;max-width:100%;box-shadow:0 2px 8px rgba(0,0,0,.3)}
 </style>
 </head>
 <body>
@@ -125,7 +158,7 @@ td.sz,td.dt{white-space:nowrap;color:var(--mut);font-size:13px}
 <!-- ỨNG DỤNG -->
 <section id="vApp" class="hide">
  <header class="top">
-  <button id="menuBtn" class="btn sm ghost hide" onclick="$('side').classList.toggle('open')">☰</button>
+  <button id="menuBtn" class="btn sm ghost hide" onclick="moMenu()">☰</button>
   <div class="logo" onclick="go('')"><img src="logo.png" alt="Vân Phong"></div>
   <div class="tt">Hồ sơ nội bộ</div>
   <div class="srch"><span>🔍</span><input id="q" placeholder="Tìm hợp đồng, hóa đơn theo tên file…" autocomplete="off" onkeydown="if(event.key==='Enter')timKiem()"></div>
@@ -134,6 +167,7 @@ td.sz,td.dt{white-space:nowrap;color:var(--mut);font-size:13px}
   <button class="btn sm ghost hb" onclick="dangXuat()" title="Đăng xuất">⏻<span class="t"> Thoát</span></button>
  </header>
  <div class="wrap">
+  <div id="nenMenu" onclick="moMenu(0)"></div>
   <nav class="side" id="side"></nav>
   <main id="main"></main>
  </div>
@@ -198,15 +232,17 @@ function hienApp() {
   $('whoQ').innerHTML = ST.qt ? `<button class="btn sm ghost" style="margin-left:6px" title="Chuyển vai xem" onclick="doiVai()">${ST.vai === 'tram' ? '👤 Vai: Trâm ⇄' : '👑 Vai: Quản trị ⇄'}</button>` : '';
   let h = (ST.goc.some(g => g.k === 'hd') ? '<a href="#tonghop" data-k="tonghop">📊 Tổng hợp</a>' : '') + ST.goc.filter(g => g.k !== 'hd').map(g => `<a href="#${g.k}" data-k="${g.k}">${ICON_GOC[g.k] || '📁'} ${esc(g.ten)}</a>`).join('');   // mục Hợp đồng đã gộp vào Tổng hợp
   if (laAdmin()) h += '<div class="sep"></div><a href="#taikhoan" data-k="taikhoan">👥 Tài khoản</a><a href="#nhatky" data-k="nhatky">🕘 Nhật ký truy cập</a>';
+  h += `<div class="sep"></div><div style="padding:4px 12px;font-size:13px" class="muted">👤 ${esc(ST.me.ten || ST.me.u)}</div>` + (ST.qt ? `<a href="#" onclick="doiVai();return false">${ST.vai === 'tram' ? '👤 Đang vai Trâm – về Quản trị' : '⇄ Chuyển sang vai Trâm'}</a>` : '');
   $('side').innerHTML = h;
   route();
 }
 
 /* ===== ĐIỀU HƯỚNG (#hd, #hd/<idThưMục>, #tim/<từ khóa>) ===== */
+function moMenu(v) { const o = v === undefined ? !$('side').classList.contains('open') : !!v; $('side').classList.toggle('open', o); $('nenMenu').classList.toggle('on', o); }
 function go(h) { location.hash = h; }
 window.addEventListener('hashchange', () => { if (ST.tk) route(); });
 function route() {
-  $('side').classList.remove('open');
+  moMenu(0);
   const h = decodeURIComponent(location.hash.slice(1)); const [k, id] = h.split('/');
   document.querySelectorAll('nav.side a').forEach(a => a.classList.toggle('on', a.dataset.k === k || (k === 'hd' && a.dataset.k === 'tonghop')));
   if (k === 'taikhoan' && laAdmin()) return trangTK();
@@ -264,14 +300,14 @@ function veTongHop() {
   const loc = ds.filter(x => (!THL.nam || x.nam === THL.nam) && (!THL.tt || (THL.tt === 'xong') === !!x.hdRa) && (!THL.q || x.ten.toLowerCase().includes(THL.q.toLowerCase())))
     .sort((a, b) => { const k = x => x.ngayKy ? x.ngayKy.split('/').reverse().join('') : '9' + x.nam; return k(a).localeCompare(k(b)) || a.ten.localeCompare(b.ten, 'vi', { numeric: true }); });   // theo ngày ký, HĐ chưa có ngày ký xếp cuối
   const pv = ds.filter(x => !THL.nam || x.nam === THL.nam), xong = pv.filter(x => x.hdRa).length;
-  const the = (so, ten, mau, co) => `<div class="card" style="padding:14px 16px;flex:${co ? 2 : 1};min-width:150px;overflow:hidden"><div class="muted" style="font-size:12.5px">${ten}</div><div style="font-size:${co || '28px'};font-weight:800;color:${mau};white-space:nowrap">${so}</div></div>`;
+  const the = (so, ten, mau, co) => `<div class="card${co ? ' tien' : ''}" style="padding:14px 16px;flex:${co ? 2 : 1};min-width:150px;overflow:hidden"><div class="muted" style="font-size:12.5px">${ten}</div><div style="font-size:${co || '28px'};font-weight:800;color:${mau};white-space:nowrap">${so}</div></div>`;
   const soTien = v => +String(v || '').replace(/\D/g, '') || 0, fTien = n => n.toLocaleString('vi-VN');
   const tongGT = pv.reduce((a, x) => a + soTien(x.giaTri), 0);
   $('main').innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="flex:1">📊 Tổng hợp hợp đồng</h2><select class="btn sm" style="width:auto;padding:4px 8px" title="Chọn năm" onchange="THL.nam=this.value;veTongHop()"><option value="">Tất cả năm</option>${namS.map(n => `<option ${n === THL.nam ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><button class="btn sm" onclick="trangTongHop(1)">↻ Làm mới</button></div>
-   <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">${the(pv.length, 'Tổng số hợp đồng' + (THL.nam ? ' năm ' + esc(THL.nam) : ''), 'var(--navy)')}${the(fTien(tongGT) + ' <span style="font-size:.6em;font-weight:600">đ</span>', 'Tổng giá trị hợp đồng', 'var(--navy)', 'clamp(16px, 2.2vw, 26px)')}${the(xong, 'Đã hoàn thành', '#166534')}${the(pv.length - xong, 'Đang thực hiện', '#b45309')}
-   <div class="card" style="overflow-x:auto"><table><thead><tr><th>Năm</th><th>Hợp đồng</th><th style="text-align:right">Giá trị HĐ (đ)</th><th class="dt">Ngày ký</th><th class="dt">Ngày kết thúc</th><th>Đối tác</th><th>Tình trạng</th></tr></thead><tbody>
-   ${loc.map(x => `<tr><td>${esc(x.nam)}</td><td class="nm" style="min-width:240px;word-break:break-word">${x.fileHD ? `<a href="#" style="font-weight:600" title="Mở file hợp đồng: ${esc(x.fileHD.ten)}" onclick="moTep('${x.fileHD.id}');return false">📄 ${esc(x.ten)}</a>` : `<span class="ic">📄</span>${esc(x.ten)} <span class="muted" style="font-size:12px">(chưa có file HĐ)</span>`} <a href="#hd/${x.id}" title="Xem tất cả file trong thư mục" style="font-size:12.5px;text-decoration:none">📁</a>${x.tram && laAdmin() ? ' <span class="badge">Trâm</span>' : ''}</td><td style="text-align:right;white-space:nowrap">${x.giaTri ? fTien(soTien(x.giaTri)) : '—'}</td><td class="dt">${esc(x.ngayKy || '—')}</td><td class="dt">${esc(x.ngayKT || '—')}${(x.ketThuc || []).map(d => `<div><a href="#" style="font-size:12px" title="${esc(d.ten)}" onclick="moTep('${d.id}');return false">${d.loai === 'Hóa đơn' ? '🧾' : '📋'} ${esc(d.loai)}</a></div>`).join('')}</td><td>${esc(x.doiTac || '—')}</td>
-    <td>${x.hdRa ? `<span class="badge xong" title="Hóa đơn: ${esc(x.hdRa)}">✓ Hoàn thành</span>` : '<span class="badge" style="background:#fff4e5;color:#b45309">Đang thực hiện</span>'}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Không có hợp đồng phù hợp</td></tr>'}
+   <div class="thes" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">${the(pv.length, 'Tổng số hợp đồng' + (THL.nam ? ' năm ' + esc(THL.nam) : ''), 'var(--navy)')}${the(fTien(tongGT) + ' <span style="font-size:.6em;font-weight:600">đ</span>', 'Tổng giá trị hợp đồng', 'var(--navy)', 'clamp(16px, 2.2vw, 26px)')}${the(xong, 'Đã hoàn thành', '#166534')}${the(pv.length - xong, 'Đang thực hiện', '#b45309')}
+   <div class="card thtb" style="overflow-x:auto"><table><thead><tr><th>Năm</th><th>Hợp đồng</th><th style="text-align:right">Giá trị HĐ (đ)</th><th class="dt">Ngày ký</th><th class="dt">Ngày kết thúc</th><th>Đối tác</th><th>Tình trạng</th></tr></thead><tbody>
+   ${loc.map(x => `<tr><td data-l="Năm">${esc(x.nam)}</td><td class="nm" style="min-width:240px;word-break:break-word">${x.fileHD ? `<a href="#" style="font-weight:600" title="Mở file hợp đồng: ${esc(x.fileHD.ten)}" onclick="moTep('${x.fileHD.id}');return false">📄 ${esc(x.ten)}</a>` : `<span class="ic">📄</span>${esc(x.ten)} <span class="muted" style="font-size:12px">(chưa có file HĐ)</span>`} <a href="#hd/${x.id}" title="Xem tất cả file trong thư mục" style="font-size:12.5px;text-decoration:none">📁</a>${x.tram && laAdmin() ? ' <span class="badge">Trâm</span>' : ''}</td><td class="so" data-l="Giá trị HĐ" style="text-align:right;white-space:nowrap">${x.giaTri ? fTien(soTien(x.giaTri)) : '—'}</td><td class="dt" data-l="Ngày ký">${esc(x.ngayKy || '—')}</td><td class="dt" data-l="Kết thúc"><div class="kt"><span>${esc(x.ngayKT || '—')}</span>${(x.ketThuc || []).map(d => `<div><a href="#" style="font-size:12px" title="${esc(d.ten)}" onclick="moTep('${d.id}');return false">${d.loai === 'Hóa đơn' ? '🧾' : '📋'} ${esc(d.loai)}</a></div>`).join('')}</div></td><td data-l="Đối tác">${esc(x.doiTac || '—')}</td>
+    <td data-l="Tình trạng">${x.hdRa ? `<span class="badge xong" title="Hóa đơn: ${esc(x.hdRa)}">✓ Hoàn thành</span>` : '<span class="badge" style="background:#fff4e5;color:#b45309">Đang thực hiện</span>'}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Không có hợp đồng phù hợp</td></tr>'}
    </tbody></table></div>`;
 }
 function lamMoi(k, id) { delete ST.cache[k + '/' + id]; moThuMuc(k, id); }
@@ -303,17 +339,29 @@ async function layTep(id, tai) {
 }
 let VW = null;
 function napMammoth() { return window.mammoth ? Promise.resolve() : new Promise((ok, loi) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js'; sc.onload = ok; sc.onerror = () => loi(new Error('Không tải được bộ đọc Word')); document.head.appendChild(sc); }); }
+const laDT = () => matchMedia('(max-width:800px), (pointer:coarse)').matches;
+function napPdf() { return window.pdfjsLib ? Promise.resolve() : new Promise((ok, loi) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js'; sc.onload = () => { pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js'; ok(); }; sc.onerror = () => loi(new Error('Không tải được bộ đọc PDF')); document.head.appendChild(sc); }); }
 async function moTep(id) {
   const f = await layTep(id); if (!f) return;
   VW = f; $('vwTen').textContent = f.ten;
   if (/\.docx$/i.test(f.ten) || /wordprocessingml/.test(f.mime)) {   // Word: hiển thị ngay trên web
     $('vwBody').innerHTML = '<div class="loading">Đang mở file Word…</div>'; $('viewer').classList.remove('hide');
     try { await napMammoth(); const ab = await (await fetch(f.url)).arrayBuffer(); const r = await mammoth.convertToHtml({ arrayBuffer: ab });
-      $('vwBody').innerHTML = '<div style="background:#fff;color:#111;max-width:860px;margin:0 auto;padding:40px 48px;height:100%;overflow:auto;font:15px/1.55 \'Times New Roman\',serif" class="docx">' + r.value + '</div>'; }
+      $('vwBody').innerHTML = '<div style="background:#fff;color:#111;max-width:860px;margin:0 auto;padding:40px 48px;height:100%;overflow:auto;font:15px/1.55 \'Times New Roman\',serif;-webkit-overflow-scrolling:touch" class="docx">' + r.value + '</div>'; }
     catch (e) { $('vwBody').innerHTML = '<div class="empty">⚠️ ' + esc(e.message) + ' – bấm ⬇ để tải về.</div>'; }
     $('vwTai').onclick = () => luuVe(f); return;
   }
   if (/\.doc$/i.test(f.ten)) { $('vwBody').innerHTML = '<div class="empty" style="background:#fff">File Word cũ (.doc) không xem trực tiếp được – bấm ⬇ để tải về.</div>'; $('vwTai').onclick = () => luuVe(f); $('viewer').classList.remove('hide'); return; }
+  if (/pdf/.test(f.mime) && laDT()) {   // điện thoại không hiện PDF trong khung → vẽ từng trang
+    $('vwBody').innerHTML = '<div class="pdfv" id="pdfv"><div class="loading" style="color:#fff">Đang mở PDF…</div></div>'; $('vwTai').onclick = () => luuVe(f); $('viewer').classList.remove('hide');
+    try { await napPdf(); const doc = await pdfjsLib.getDocument(f.url).promise, box = $('pdfv'); box.innerHTML = '';
+      const w = box.clientWidth - 16, dpr = Math.min(window.devicePixelRatio || 1, 2);
+      for (let i = 1; i <= doc.numPages; i++) { if (VW !== f) return; const pg = await doc.getPage(i), v0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: w / v0.width * dpr });
+        const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; c.style.width = (vp.width / dpr) + 'px'; box.appendChild(c);
+        await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; }
+    } catch (e) { $('vwBody').innerHTML = '<div class="empty" style="background:#fff">⚠️ ' + esc(e.message) + ' – bấm ⬇ để tải về.</div>'; }
+    return;
+  }
   $('vwBody').innerHTML = /image/.test(f.mime) ? `<img src="${f.url}" alt="">` : `<iframe src="${f.url}"></iframe>`;
   $('vwTai').onclick = () => luuVe(f);
   $('viewer').classList.remove('hide');
@@ -402,6 +450,7 @@ async function trangLog() {
 
 /* ===== KHỞI ĐỘNG ===== */
 (function () {
+  if (matchMedia('(max-width:800px)').matches) $('q').placeholder = 'Tìm file…';
   const s = docPhien();
   if (s) {
     ST.tk = s.tk; ST.me = s.me; ST.goc = s.goc; ST.vai = s.vai || ''; ST.qt = s.qt ?? (s.me && s.me.quyen.includes('admin')); hienApp();
