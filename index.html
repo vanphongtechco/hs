@@ -148,19 +148,19 @@ const API = 'https://script.google.com/macros/s/AKfycbwYDoiglv15G58Hr17UUqXYVA9Q
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const ST = { tk: '', me: null, goc: [], cache: {} };
+const ST = { tk: '', me: null, goc: [], cache: {}, vai: '', qt: false };
 const QTEN = { admin: 'Quản trị', hd: 'Hợp đồng', hdon: 'Hóa đơn', tram: 'Hợp đồng – chỉ thư mục Trâm' };
 const ICON_GOC = { hd: '📑', hdon: '🧾', tram: '🗂️' };
 
 /* ---- lưu phiên (sessionStorage, hoặc localStorage nếu "Ghi nhớ") ---- */
-function luuPhien(nho) { try { const v = JSON.stringify({ tk: ST.tk, me: ST.me, goc: ST.goc, han: Date.now() + 12 * 3600e3 }); (nho ? localStorage : sessionStorage).setItem('vp_hd', v); } catch (e) {} }
+function luuPhien(nho) { try { const v = JSON.stringify({ tk: ST.tk, me: ST.me, goc: ST.goc, vai: ST.vai, qt: ST.qt, han: Date.now() + 12 * 3600e3 }); (nho ? localStorage : sessionStorage).setItem('vp_hd', v); } catch (e) {} }
 function docPhien() { for (const s of [sessionStorage, localStorage]) { try { const v = JSON.parse(s.getItem('vp_hd') || 'null'); if (v && v.tk && v.han > Date.now()) return v; } catch (e) {} } return null; }
 function xoaPhien() { try { sessionStorage.removeItem('vp_hd'); localStorage.removeItem('vp_hd'); } catch (e) {} }
 
 /* ---- gọi máy chủ ---- */
 async function api(action, data) {
   if (!API) throw new Error('Chưa cấu hình máy chủ');
-  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, tk: ST.tk }, data || {})) });
+  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, tk: ST.tk, vai: ST.vai || undefined }, data || {})) });
   const j = await r.json();
   if (!j.ok) { if (j.het) { hetPhien(); } const e = new Error(j.err || 'Lỗi máy chủ'); e.url = j.url; throw e; }
   return j;
@@ -177,19 +177,24 @@ async function doLogin() {
   $('lgMsg').textContent = ''; $('lgBtn').disabled = true; $('lgBtn').textContent = 'Đang kiểm tra…';
   try {
     const r = await api('login', { u, p });
-    ST.tk = r.tk; ST.me = r.me; ST.goc = r.goc; luuPhien($('lgNho').checked);
+    ST.tk = r.tk; ST.me = r.me; ST.goc = r.goc; ST.vai = ''; ST.qt = r.me.quyen.includes('admin'); luuPhien($('lgNho').checked);
     $('lgP').value = ''; hienApp();
   } catch (e) { $('lgMsg').textContent = e.message; }
   finally { $('lgBtn').disabled = false; $('lgBtn').textContent = 'Đăng nhập'; }
 }
-function dangXuat() { xoaPhien(); ST.tk = ''; ST.me = null; ST.cache = {}; location.hash = ''; hienLogin(); }
+async function doiVai() {
+  ST.vai = ST.vai === 'tram' ? '' : 'tram'; ST.cache = {}; TH = null;
+  try { const r = await api('me'); ST.me = r.me; ST.goc = r.goc; luuPhien(true); toast(ST.vai ? 'Đang xem với vai Trâm' : 'Đã về vai Quản trị'); location.hash = ''; hienApp(); }
+  catch (e) { ST.vai = ''; toast(e.message, 1); }
+}
+function dangXuat() { xoaPhien(); ST.tk = ''; ST.me = null; ST.cache = {}; ST.vai = ''; ST.qt = false; location.hash = ''; hienLogin(); }
 function hienLogin() { $('vApp').classList.add('hide'); $('vLogin').classList.remove('hide'); dongXem(); dongM(); setTimeout(() => $('lgU').focus(), 50); }
 function laAdmin() { return ST.me && ST.me.quyen.includes('admin'); }
 
 function hienApp() {
   $('vLogin').classList.add('hide'); $('vApp').classList.remove('hide');
   $('whoTen').textContent = ST.me.ten || ST.me.u;
-  $('whoQ').innerHTML = laAdmin() ? '<span class="badge a">Quản trị</span>' : '';
+  $('whoQ').innerHTML = ST.qt ? `<button class="btn sm ghost" style="margin-left:6px" title="Chuyển vai xem" onclick="doiVai()">${ST.vai === 'tram' ? '👤 Vai: Trâm ⇄' : '👑 Vai: Quản trị ⇄'}</button>` : '';
   let h = (ST.goc.some(g => g.k === 'hd') ? '<a href="#tonghop" data-k="tonghop">📊 Tổng hợp</a>' : '') + ST.goc.map(g => `<a href="#${g.k}" data-k="${g.k}">${ICON_GOC[g.k] || '📁'} ${esc(g.ten)}</a>`).join('');
   if (laAdmin()) h += '<div class="sep"></div><a href="#taikhoan" data-k="taikhoan">👥 Tài khoản</a><a href="#nhatky" data-k="nhatky">🕘 Nhật ký truy cập</a>';
   $('side').innerHTML = h;
@@ -329,7 +334,7 @@ async function hienTim(q) {
 }
 
 /* ===== ĐỔI MẬT KHẨU ===== */
-function moDoiMK() {
+function moDoiMK() { if (ST.vai) { toast('Chuyển về vai Quản trị để đổi mật khẩu', 1); return; }
   moM(`<h3 style="margin-top:0">Đổi mật khẩu</h3><form onsubmit="doiMK();return false">
    <label class="f">Mật khẩu hiện tại</label><input class="in" id="mkCu" type="password" autocomplete="current-password" required>
    <label class="f">Mật khẩu mới (ít nhất 8 ký tự)</label><input class="in" id="mkMoi" type="password" autocomplete="new-password" minlength="8" required>
@@ -393,7 +398,7 @@ async function trangLog() {
 (function () {
   const s = docPhien();
   if (s) {
-    ST.tk = s.tk; ST.me = s.me; ST.goc = s.goc; hienApp();
+    ST.tk = s.tk; ST.me = s.me; ST.goc = s.goc; ST.vai = s.vai || ''; ST.qt = s.qt ?? (s.me && s.me.quyen.includes('admin')); hienApp();
     api('me').then(r => { if (r.goc && JSON.stringify(r.goc) !== JSON.stringify(ST.goc)) { ST.me = r.me; ST.goc = r.goc; ST.cache = {}; luuPhien(true); hienApp(); } }).catch(() => {});
   } else hienLogin();
 })();
