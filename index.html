@@ -36,6 +36,7 @@ label.f{display:block;font-size:13px;font-weight:600;margin:12px 0 4px;color:var
 .lg button:disabled{opacity:.6}
 #lgMsg{margin-top:10px;font-size:13.5px;color:#c0392b;min-height:20px}
 .lg .g{margin-top:14px;font-size:12px;color:#6b7280;text-align:center}
+.docx table{border-collapse:collapse}.docx td,.docx th{border:1px solid #999;padding:3px 6px}.docx p{margin:0 0 6px}
 .badge.xong{background:#dcfce7;color:#166534}
 /* app */
 header.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;display:flex;align-items:center;gap:16px;padding:9px 18px}
@@ -273,7 +274,7 @@ function veTongHop() {
     <select class="in" style="width:auto" onchange="THL.tt=this.value;veTongHop()"><option value="">Mọi tình trạng</option><option value="xong" ${THL.tt === 'xong' ? 'selected' : ''}>Đã hoàn thành</option><option value="dang" ${THL.tt === 'dang' ? 'selected' : ''}>Đang thực hiện</option></select>
     <input class="in" style="flex:1;min-width:180px" placeholder="Lọc theo tên hợp đồng…" value="${esc(THL.q)}" oninput="THL.q=this.value;clearTimeout(this._t);this._t=setTimeout(veTongHop,300)"></div>
    <div class="card"><table><thead><tr><th>Năm</th><th>Hợp đồng</th><th style="text-align:right">Giá trị HĐ (đ)</th><th class="dt">Ngày ký</th><th class="dt">Ngày kết thúc</th><th>Đối tác</th><th>Tình trạng</th></tr></thead><tbody>
-   ${loc.map(x => `<tr class="row" onclick="go('hd/${x.id}')"><td>${esc(x.nam)}</td><td class="nm"><span class="ic">📁</span>${esc(x.ten)}${x.tram && laAdmin() ? ' <span class="badge">Trâm</span>' : ''}</td><td style="text-align:right;white-space:nowrap">${x.giaTri ? fTien(soTien(x.giaTri)) : '—'}</td><td class="dt">${esc(x.ngayKy || '—')}</td><td class="dt">${esc(x.ngayKT || '—')}</td><td>${esc(x.doiTac || '—')}</td>
+   ${loc.map(x => `<tr><td>${esc(x.nam)}</td><td class="nm">${x.fileHD ? `<a href="#" style="font-weight:600" title="Mở file hợp đồng: ${esc(x.fileHD.ten)}" onclick="moTep('${x.fileHD.id}');return false">📄 ${esc(x.ten)}</a>` : `<span class="ic">📄</span>${esc(x.ten)} <span class="muted" style="font-size:12px">(chưa có file HĐ)</span>`} <a href="#hd/${x.id}" title="Xem tất cả file trong thư mục" style="font-size:12.5px;text-decoration:none">📁</a>${x.tram && laAdmin() ? ' <span class="badge">Trâm</span>' : ''}</td><td style="text-align:right;white-space:nowrap">${x.giaTri ? fTien(soTien(x.giaTri)) : '—'}</td><td class="dt">${esc(x.ngayKy || '—')}</td><td class="dt">${esc(x.ngayKT || '—')}${(x.ketThuc || []).map(d => `<div><a href="#" style="font-size:12px" title="${esc(d.ten)}" onclick="moTep('${d.id}');return false">${d.loai === 'Hóa đơn' ? '🧾' : '📋'} ${esc(d.loai)}</a></div>`).join('')}</td><td>${esc(x.doiTac || '—')}</td>
     <td>${x.hdRa ? `<span class="badge xong" title="Hóa đơn: ${esc(x.hdRa)}">✓ Hoàn thành</span>` : '<span class="badge" style="background:#fff4e5;color:#b45309">Đang thực hiện</span>'}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Không có hợp đồng phù hợp</td></tr>'}
    </tbody></table></div>`;
 }
@@ -284,7 +285,7 @@ function dongTep(f) {
    <td class="sz">${kb(f.kb)}</td><td class="dt">${ngay(f.sua)}</td>
    <td class="ac" onclick="event.stopPropagation()">${xem ? `<button class="btn sm" onclick="moTep('${f.id}')">👁 Xem</button> ` : ''}<button class="btn sm" onclick="taiTep('${f.id}')">⬇</button></td></tr>`;
 }
-const coTheXem = m => /pdf|image\/|google-apps\.(document|spreadsheet|presentation)/.test(m || '');
+const coTheXem = m => /pdf|image\/|wordprocessingml|google-apps\.(document|spreadsheet|presentation)/.test(m || '');
 function icon(f) { const m = f.mime || '', n = (f.ten || '').toLowerCase();
   if (/pdf/.test(m)) return '📕'; if (/image/.test(m)) return '🖼️';
   if (/sheet|excel/.test(m) || /\.xlsx?$/.test(n)) return '📗'; if (/word|document/.test(m) || /\.docx?$/.test(n)) return '📘';
@@ -305,9 +306,18 @@ async function layTep(id, tai) {
     return null; }
 }
 let VW = null;
+function napMammoth() { return window.mammoth ? Promise.resolve() : new Promise((ok, loi) => { const sc = document.createElement('script'); sc.src = 'https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.8.0/mammoth.browser.min.js'; sc.onload = ok; sc.onerror = () => loi(new Error('Không tải được bộ đọc Word')); document.head.appendChild(sc); }); }
 async function moTep(id) {
   const f = await layTep(id); if (!f) return;
   VW = f; $('vwTen').textContent = f.ten;
+  if (/\.docx$/i.test(f.ten) || /wordprocessingml/.test(f.mime)) {   // Word: hiển thị ngay trên web
+    $('vwBody').innerHTML = '<div class="loading">Đang mở file Word…</div>'; $('viewer').classList.remove('hide');
+    try { await napMammoth(); const ab = await (await fetch(f.url)).arrayBuffer(); const r = await mammoth.convertToHtml({ arrayBuffer: ab });
+      $('vwBody').innerHTML = '<div style="background:#fff;color:#111;max-width:860px;margin:0 auto;padding:40px 48px;height:100%;overflow:auto;font:15px/1.55 \'Times New Roman\',serif" class="docx">' + r.value + '</div>'; }
+    catch (e) { $('vwBody').innerHTML = '<div class="empty">⚠️ ' + esc(e.message) + ' – bấm ⬇ để tải về.</div>'; }
+    $('vwTai').onclick = () => luuVe(f); return;
+  }
+  if (/\.doc$/i.test(f.ten)) { $('vwBody').innerHTML = '<div class="empty" style="background:#fff">File Word cũ (.doc) không xem trực tiếp được – bấm ⬇ để tải về.</div>'; $('vwTai').onclick = () => luuVe(f); $('viewer').classList.remove('hide'); return; }
   $('vwBody').innerHTML = /image/.test(f.mime) ? `<img src="${f.url}" alt="">` : `<iframe src="${f.url}"></iframe>`;
   $('vwTai').onclick = () => luuVe(f);
   $('viewer').classList.remove('hide');
