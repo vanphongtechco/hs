@@ -196,7 +196,7 @@ function hienApp() {
   $('vLogin').classList.add('hide'); $('vApp').classList.remove('hide');
   $('whoTen').textContent = ST.me.ten || ST.me.u;
   $('whoQ').innerHTML = ST.qt ? `<button class="btn sm ghost" style="margin-left:6px" title="Chuyển vai xem" onclick="doiVai()">${ST.vai === 'tram' ? '👤 Vai: Trâm ⇄' : '👑 Vai: Quản trị ⇄'}</button>` : '';
-  let h = (ST.goc.some(g => g.k === 'hd') ? '<a href="#tonghop" data-k="tonghop">📊 Tổng hợp</a>' : '') + ST.goc.map(g => `<a href="#${g.k}" data-k="${g.k}">${ICON_GOC[g.k] || '📁'} ${esc(g.ten)}</a>`).join('');
+  let h = (ST.goc.some(g => g.k === 'hd') ? '<a href="#tonghop" data-k="tonghop">📊 Tổng hợp</a>' : '') + ST.goc.filter(g => g.k !== 'hd').map(g => `<a href="#${g.k}" data-k="${g.k}">${ICON_GOC[g.k] || '📁'} ${esc(g.ten)}</a>`).join('');   // mục Hợp đồng đã gộp vào Tổng hợp
   if (laAdmin()) h += '<div class="sep"></div><a href="#taikhoan" data-k="taikhoan">👥 Tài khoản</a><a href="#nhatky" data-k="nhatky">🕘 Nhật ký truy cập</a>';
   $('side').innerHTML = h;
   route();
@@ -208,7 +208,7 @@ window.addEventListener('hashchange', () => { if (ST.tk) route(); });
 function route() {
   $('side').classList.remove('open');
   const h = decodeURIComponent(location.hash.slice(1)); const [k, id] = h.split('/');
-  document.querySelectorAll('nav.side a').forEach(a => a.classList.toggle('on', a.dataset.k === k));
+  document.querySelectorAll('nav.side a').forEach(a => a.classList.toggle('on', a.dataset.k === k || (k === 'hd' && a.dataset.k === 'tonghop')));
   if (k === 'taikhoan' && laAdmin()) return trangTK();
   if (k === 'nhatky' && laAdmin()) return trangLog();
   if (k === 'tim') return hienTim(h.slice(4));
@@ -218,6 +218,7 @@ function route() {
 }
 
 function trangChu() {
+  if (ST.goc.some(g => g.k === 'hd')) { location.replace('#tonghop'); return; }
   document.querySelectorAll('nav.side a').forEach(a => a.classList.remove('on'));
   $('main').innerHTML = `<h2>Xin chào, ${esc(ST.me.ten || ST.me.u)}</h2><div class="muted">Chọn mục hồ sơ cần xem.</div>
    <div class="years" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${ST.goc.map(g => `<div class="yr" onclick="go('${g.k}')"><b style="font-size:34px">${ICON_GOC[g.k] || '📁'}</b>${esc(g.ten)}</div>`).join('')}</div>`;
