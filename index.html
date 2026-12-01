@@ -251,7 +251,7 @@ async function moThuMuc(k, id) {
   $('main').innerHTML = h; window.scrollTo(0, 0);
 }
 /* ===== TỔNG HỢP HỢP ĐỒNG ===== */
-let TH = null, THL = { nam: '', tt: '', q: '' };
+let TH = null, THL = { nam: '', tt: '', q: '' };   // tt, q: không còn ô lọc, luôn rỗng
 async function trangTongHop(moi) {
   $('main').innerHTML = '<div class="loading">Đang tổng hợp hợp đồng…</div>';
   try { if (!TH || moi) TH = (await api('tongHop')).ds; }
@@ -267,13 +267,9 @@ function veTongHop() {
   const the = (so, ten, mau) => `<div class="card" style="padding:14px 16px;flex:1;min-width:150px"><div class="muted" style="font-size:12.5px">${ten}</div><div style="font-size:28px;font-weight:800;color:${mau}">${so}</div></div>`;
   const soTien = v => +String(v || '').replace(/\D/g, '') || 0, fTien = n => n.toLocaleString('vi-VN');
   const tongGT = pv.reduce((a, x) => a + soTien(x.giaTri), 0);
-  $('main').innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="flex:1">📊 Tổng hợp hợp đồng</h2><button class="btn sm" onclick="trangTongHop(1)">↻ Làm mới</button></div>
+  $('main').innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="flex:1">📊 Tổng hợp hợp đồng</h2><select class="btn sm" style="width:auto;padding:4px 8px" title="Chọn năm" onchange="THL.nam=this.value;veTongHop()"><option value="">Tất cả năm</option>${namS.map(n => `<option ${n === THL.nam ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><button class="btn sm" onclick="trangTongHop(1)">↻ Làm mới</button></div>
    <div class="muted" style="margin-bottom:10px">Tự động từ thư mục Hợp đồng trên Drive. Hợp đồng có hóa đơn Vân Phong xuất đi được tính là <b>hoàn thành</b>.</div>
    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">${the(pv.length, 'Tổng số hợp đồng' + (THL.nam ? ' năm ' + esc(THL.nam) : ''), 'var(--navy)')}${the(fTien(tongGT) + ' <span style="font-size:14px;font-weight:600">đ</span>', 'Tổng giá trị hợp đồng', 'var(--navy)')}${the(xong, 'Đã hoàn thành', '#166534')}${the(pv.length - xong, 'Đang thực hiện', '#b45309')}
-   <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
-    <select class="in" style="width:auto" onchange="THL.nam=this.value;veTongHop()"><option value="">Tất cả các năm</option>${namS.map(n => `<option ${n === THL.nam ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
-    <select class="in" style="width:auto" onchange="THL.tt=this.value;veTongHop()"><option value="">Mọi tình trạng</option><option value="xong" ${THL.tt === 'xong' ? 'selected' : ''}>Đã hoàn thành</option><option value="dang" ${THL.tt === 'dang' ? 'selected' : ''}>Đang thực hiện</option></select>
-    <input class="in" style="flex:1;min-width:180px" placeholder="Lọc theo tên hợp đồng…" value="${esc(THL.q)}" oninput="THL.q=this.value;clearTimeout(this._t);this._t=setTimeout(veTongHop,300)"></div>
    <div class="card" style="overflow-x:auto"><table><thead><tr><th>Năm</th><th>Hợp đồng</th><th style="text-align:right">Giá trị HĐ (đ)</th><th class="dt">Ngày ký</th><th class="dt">Ngày kết thúc</th><th>Đối tác</th><th>Tình trạng</th></tr></thead><tbody>
    ${loc.map(x => `<tr><td>${esc(x.nam)}</td><td class="nm" style="min-width:240px;word-break:break-word">${x.fileHD ? `<a href="#" style="font-weight:600" title="Mở file hợp đồng: ${esc(x.fileHD.ten)}" onclick="moTep('${x.fileHD.id}');return false">📄 ${esc(x.ten)}</a>` : `<span class="ic">📄</span>${esc(x.ten)} <span class="muted" style="font-size:12px">(chưa có file HĐ)</span>`} <a href="#hd/${x.id}" title="Xem tất cả file trong thư mục" style="font-size:12.5px;text-decoration:none">📁</a>${x.tram && laAdmin() ? ' <span class="badge">Trâm</span>' : ''}</td><td style="text-align:right;white-space:nowrap">${x.giaTri ? fTien(soTien(x.giaTri)) : '—'}</td><td class="dt">${esc(x.ngayKy || '—')}</td><td class="dt">${esc(x.ngayKT || '—')}${(x.ketThuc || []).map(d => `<div><a href="#" style="font-size:12px" title="${esc(d.ten)}" onclick="moTep('${d.id}');return false">${d.loai === 'Hóa đơn' ? '🧾' : '📋'} ${esc(d.loai)}</a></div>`).join('')}</td><td>${esc(x.doiTac || '—')}</td>
     <td>${x.hdRa ? `<span class="badge xong" title="Hóa đơn: ${esc(x.hdRa)}">✓ Hoàn thành</span>` : '<span class="badge" style="background:#fff4e5;color:#b45309">Đang thực hiện</span>'}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Không có hợp đồng phù hợp</td></tr>'}
