@@ -272,9 +272,9 @@ function veTongHop() {
     <select class="in" style="width:auto" onchange="THL.nam=this.value;veTongHop()"><option value="">Tất cả các năm</option>${namS.map(n => `<option ${n === THL.nam ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select>
     <select class="in" style="width:auto" onchange="THL.tt=this.value;veTongHop()"><option value="">Mọi tình trạng</option><option value="xong" ${THL.tt === 'xong' ? 'selected' : ''}>Đã hoàn thành</option><option value="dang" ${THL.tt === 'dang' ? 'selected' : ''}>Đang thực hiện</option></select>
     <input class="in" style="flex:1;min-width:180px" placeholder="Lọc theo tên hợp đồng…" value="${esc(THL.q)}" oninput="THL.q=this.value;clearTimeout(this._t);this._t=setTimeout(veTongHop,300)"></div>
-   <div class="card"><table><thead><tr><th>Năm</th><th>Hợp đồng</th><th>Tình trạng</th><th class="dt">Cập nhật</th></tr></thead><tbody>
-   ${loc.map(x => `<tr class="row" onclick="go('hd/${x.id}')"><td>${esc(x.nam)}</td><td class="nm"><span class="ic">📁</span>${esc(x.ten)}${x.tram && laAdmin() ? ' <span class="badge">Trâm</span>' : ''}</td>
-    <td>${x.hdRa ? `<span class="badge xong" title="Hóa đơn: ${esc(x.hdRa)}">✓ Hoàn thành</span>` : '<span class="badge" style="background:#fff4e5;color:#b45309">Đang thực hiện</span>'}</td><td class="dt">${ngay(x.sua)}</td></tr>`).join('') || '<tr><td colspan="4" class="empty">Không có hợp đồng phù hợp</td></tr>'}
+   <div class="card"><table><thead><tr><th>Năm</th><th>Hợp đồng</th><th class="dt">Ngày ký</th><th class="dt">Ngày kết thúc</th><th>Đối tác</th><th>Tình trạng</th></tr></thead><tbody>
+   ${loc.map(x => `<tr class="row" onclick="go('hd/${x.id}')"><td>${esc(x.nam)}</td><td class="nm"><span class="ic">📁</span>${esc(x.ten)}${x.tram && laAdmin() ? ' <span class="badge">Trâm</span>' : ''}</td><td class="dt">${esc(x.ngayKy || '—')}</td><td class="dt">${esc(x.ngayKT || '—')}</td><td>${esc(x.doiTac || '—')}</td>
+    <td>${x.hdRa ? `<span class="badge xong" title="Hóa đơn: ${esc(x.hdRa)}">✓ Hoàn thành</span>` : '<span class="badge" style="background:#fff4e5;color:#b45309">Đang thực hiện</span>'}</td></tr>`).join('') || '<tr><td colspan="6" class="empty">Không có hợp đồng phù hợp</td></tr>'}
    </tbody></table></div>`;
 }
 function lamMoi(k, id) { delete ST.cache[k + '/' + id]; moThuMuc(k, id); }
