@@ -24,12 +24,18 @@ a{color:var(--navy2)}
 label.f{display:block;font-size:13px;font-weight:600;margin:12px 0 4px;color:var(--mut)}
 .muted{color:var(--mut)}
 /* login */
-#vLogin{min-height:100vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,var(--navy) 0%,#1d4f8c 100%);padding:20px}
-.lg{background:#fff;border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);padding:34px 32px;width:100%;max-width:400px}
-.lg img{display:block;height:46px;margin:0 auto 14px}
-.lg h1{font-size:19px;text-align:center;margin:0;color:var(--navy)}
-.lg .sub{text-align:center;font-size:13px;margin-bottom:6px}
-#lgMsg{min-height:20px;font-size:13.5px;margin-top:10px;color:var(--err)}
+#vLogin{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f1b2a;padding:20px;font:15px/1.5 system-ui,"Segoe UI",Arial,sans-serif;color:#1d2733}
+.lg{background:#fff;border-radius:14px;padding:28px 26px;width:min(380px,92vw);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.lg .h{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+.lg .h img{width:52px;height:52px;border-radius:50%;border:1px solid #e3e8ee;object-fit:contain;background:#fff}
+.lg .h b{display:block;font-size:16px}
+.lg .h span{font-size:12.5px;color:#1f8a4c;font-weight:700;letter-spacing:.5px}
+.lg label{display:block;font-size:13px;margin:10px 0 4px;color:#4b5563}
+.lg input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #cfd6df;border-radius:8px;font-size:15px}
+.lg button{margin-top:16px;width:100%;padding:11px;border:0;border-radius:8px;background:#1f8a4c;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+.lg button:disabled{opacity:.6}
+#lgMsg{margin-top:10px;font-size:13.5px;color:#c0392b;min-height:20px}
+.lg .g{margin-top:14px;font-size:12px;color:#6b7280;text-align:center}
 /* app */
 header.top{position:sticky;top:0;z-index:20;background:var(--navy);color:#fff;display:flex;align-items:center;gap:16px;padding:9px 18px}
 header.top .logo{background:#fff;border-radius:6px;padding:3px 8px;display:flex;cursor:pointer}
@@ -104,18 +110,13 @@ td.sz,td.dt{white-space:nowrap;color:var(--mut);font-size:13px}
 
 <!-- ĐĂNG NHẬP -->
 <section id="vLogin">
- <form class="lg" onsubmit="doLogin();return false">
-  <img src="logo.png" alt="Vân Phong">
-  <h1>HỒ SƠ NỘI BỘ</h1>
-  <div class="sub muted">Công ty TNHH Kỹ thuật và Thương mại Vân Phong</div>
-  <label class="f" for="lgU">Tên đăng nhập</label>
-  <input class="in" id="lgU" autocomplete="username" autocapitalize="off" spellcheck="false" required>
-  <label class="f" for="lgP">Mật khẩu</label>
-  <input class="in" id="lgP" type="password" autocomplete="current-password" required>
-  <label style="display:flex;gap:8px;align-items:center;font-size:13.5px;margin-top:12px"><input type="checkbox" id="lgNho"> Ghi nhớ trên máy này (12 giờ)</label>
-  <div id="lgMsg"></div>
-  <button class="btn pri" id="lgBtn" style="width:100%;justify-content:center;margin-top:6px;padding:10px">Đăng nhập</button>
-  <div class="muted" style="font-size:12.5px;text-align:center;margin-top:16px">Chỉ dành cho người được cấp tài khoản.<br>Quên mật khẩu: liên hệ quản trị (08.9999.0683).</div>
+ <form class="lg" onsubmit="doLogin();return false" autocomplete="on">
+  <div class="h"><img src="logo-icon.png" alt=""><div><b>VÂN PHONG</b><span>HỒ SƠ NỘI BỘ · CỔNG HỒ SƠ</span></div></div>
+  <label for="lgU">Tên đăng nhập</label><input id="lgU" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+  <label for="lgP">Mật khẩu</label><input id="lgP" type="password" autocomplete="current-password" required>
+  <input type="checkbox" id="lgNho" checked hidden>
+  <button id="lgBtn">Đăng nhập</button><div id="lgMsg"></div>
+  <div class="g">Hệ thống nội bộ – chỉ dành cho tài khoản được Vân Phong cấp.</div>
  </form>
 </section>
 
