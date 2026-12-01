@@ -148,7 +148,7 @@ const API = 'https://script.google.com/macros/s/AKfycbwYDoiglv15G58Hr17UUqXYVA9Q
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ST = { tk: '', me: null, goc: [], cache: {} };
-const QTEN = { admin: 'Quản trị', hd: 'Hợp đồng', hdon: 'Hóa đơn', tram: 'Hồ sơ Trâm' };
+const QTEN = { admin: 'Quản trị', hd: 'Hợp đồng', hdon: 'Hóa đơn', tram: 'Hợp đồng – chỉ thư mục Trâm' };
 const ICON_GOC = { hd: '📑', hdon: '🧾', tram: '🗂️' };
 
 /* ---- lưu phiên (sessionStorage, hoặc localStorage nếu "Ghi nhớ") ---- */
