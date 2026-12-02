@@ -279,7 +279,7 @@ async function moThuMuc(k, id) {
   const khac = d.thuMuc.filter(f => !laNam(f.ten));
   const tieuDe = d.duongDan.length ? d.duongDan[d.duongDan.length - 1].ten : g.ten;
   let h = `<div class="crumb">${crumb}</div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="flex:1">${esc(tieuDe)}</h2>
-   <button class="btn sm pri" onclick="chonTaiLen('${k}','${d.id}')">⬆ Tải file lên</button><button class="btn sm" onclick="lamMoi('${k}','${id}')">↻ Làm mới</button>${d.duongDan.length ? `<button class="btn sm" onclick="history.back()">← Quay lại</button>` : ''}</div>
+   ${coSua() ? `<button class="btn sm pri" onclick="chonTaiLen('${k}','${d.id}')">⬆ Tải file lên</button>` : ''}<button class="btn sm" onclick="lamMoi('${k}','${id}')">↻ Làm mới</button>${d.duongDan.length ? `<button class="btn sm" onclick="history.back()">← Quay lại</button>` : ''}</div>
    <div class="muted" style="margin-bottom:6px">${d.thuMuc.length} thư mục · ${d.tep.length} file</div>`;
   if (nam.length) h += '<div class="years">' + nam.map(f => `<div class="yr" onclick="go('${k}/${f.id}')"><b>${esc(f.ten)}</b><span class="muted">Năm</span></div>`).join('') + '</div>';
   if (khac.length || d.tep.length) {
@@ -288,6 +288,7 @@ async function moThuMuc(k, id) {
     h += d.tep.map(dongTep).join('');
     h += '</tbody></table></div>';
   } else if (!nam.length) h += '<div class="card empty">Thư mục trống</div>';
+  if (!coSua()) { const m0 = $('main'); m0.innerHTML = h; m0.ondragover = m0.ondragleave = m0.ondrop = null; window.scrollTo(0, 0); return; }
   h += `<div class="drop" id="drop">Kéo thả file vào đây để lưu vào thư mục này (tự đồng bộ về máy)</div>`;
   $('main').innerHTML = h; window.scrollTo(0, 0);
   const dz = $('drop'), m = $('main');
@@ -295,6 +296,7 @@ async function moThuMuc(k, id) {
   m.ondragleave = e => { if (!m.contains(e.relatedTarget)) dz.classList.remove('on'); };
   m.ondrop = e => { e.preventDefault(); dz.classList.remove('on'); if (e.dataTransfer.files.length) taiLen(k, d.id, [...e.dataTransfer.files]); };
 }
+const coSua = () => ST.qt && !ST.vai;   // chỉ quản trị (không ở vai Trâm) được tải lên
 /* ===== TẢI FILE LÊN (đặt tên theo quy định rồi lưu vào Drive) ===== */
 const LOAI_TEP = [['HD','Hợp đồng'],['HDGTGT','Hóa đơn GTGT'],['CT','Chứng từ chuyển tiền / nộp thuế'],['TK','Tờ khai hải quan'],['BB','Biên bản'],['BG','Báo giá'],['CI','Commercial Invoice'],['PL','Phụ lục / Packing list'],['AWB','Vận đơn'],['TB','Thông báo'],['CO','C/O'],['CQ','C/Q'],['CV','Công văn'],['DN','Đề nghị'],['ANH','Ảnh'],['','Giữ tên gốc']];
 const boDau = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
