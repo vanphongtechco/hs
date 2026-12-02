@@ -376,7 +376,7 @@ async function moThanhToan(id) {
   moM('<div class="loading">Đang tải thanh toán…</div>', 1);
   try { if (!TT) TT = await api('thanhToan'); } catch (e) { moM('⚠️ ' + esc(e.message), 1); return; }
   const ma = maTT(x.ten), h = TT.hd[ma], ct = TT.ct.filter(r => r.ma === ma), st = trangThai(x);
-  const nut = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">${coSua() && !x.ckTram && h ? `<button class="btn sm pri" onclick="upBillTram('${x.id}')">⬆ Up bill Bình CK cho Trâm</button>` : ''}${x.fileHD ? `<button class="btn sm" onclick="dongM();moTep('${x.fileHD.id}')">📄 File hợp đồng</button>` : ''}<button class="btn sm" onclick="dongM();location.hash='#hd/${x.id}'">📁 Thư mục</button><span style="flex:1"></span><button class="btn" onclick="dongM()">Đóng</button></div>`;
+  const nut = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">${coSua() && !x.ckTram && h ? `<button class="btn sm pri" onclick="upBillTram('${x.id}')">⬆ Up bill CK cho Trâm</button>` : ''}${x.fileHD ? `<button class="btn sm" onclick="dongM();moTep('${x.fileHD.id}')">📄 File hợp đồng</button>` : ''}<button class="btn sm" onclick="dongM();location.hash='#hd/${x.id}'">📁 Thư mục</button><span style="flex:1"></span><button class="btn" onclick="dongM()">Đóng</button></div>`;
   const dau = `<h3 style="margin:0 0 6px">💰 ${esc(x.ten)}</h3><div style="margin-bottom:10px">${bTT(st)}</div>`;
   if (!h) { moM(dau + `<div class="muted">Hợp đồng này chưa có trong file tổng hợp thanh toán.</div>` + nut, 1); return; }
   const cp = ct.filter(r => r.loai !== 'Bên A trả' && r.loai !== 'Hóa đơn ra' && r.trang !== 'Chưa trả' && typeof r.tt === 'number');
@@ -390,9 +390,9 @@ async function moThanhToan(id) {
   moM(dau + `<div style="overflow-x:auto"><table class="tt-t tt-s"><thead><tr><th>Chi phí</th><th>VAT</th><th>Hóa đơn</th><th>VAT</th><th>Lợi nhuận</th><th>Chênh VAT</th></tr></thead><tbody>${rows}
    <tr class="tong"><td class="s">${fT(h.cp)}</td><td class="s">${fT(h.vatv)}</td><td class="s">${!(h.hdra > 0) ? '<i class="muted">chưa xuất</i>' : tam ? '<i>' + fT(h.hdra) + '*</i>' : fT(h.hdra)}</td><td class="s">${tam ? `<i class="muted">${fT(h.vatra)}*</i>` : fT(h.vatra)}</td><td class="s">${tam ? '<i>' + fT(h.ln) + '*</i>' : fT(h.ln)}</td><td class="s">${tam ? '<i>' + fT(h.chenh) + '*</i>' : fT(h.chenh)}</td></tr></tbody></table></div>
    ${tam ? `<div class="muted" style="font-size:12px;margin-top:4px">* Chưa xuất hóa đơn: ${h.hdra > 0 ? 'cột Hóa đơn ghi tạm bằng tiền khách tạm ứng (đã tách trước thuế / VAT 8%)' : 'tạm tính theo giá trị HĐ ' + fT(h.gt) + ' đ (trước VAT)'}.</div>` : ''}
-   <table class="tt-t tt-s" style="margin-top:14px"><thead><tr><th style="text-align:left">Phân chia lợi nhuận</th><th>Bình (5% GTHĐ trước VAT)</th><th>Trâm</th></tr></thead><tbody><tr class="tong"><td style="text-align:left">${tam ? 'Tạm tính' : 'Lợi nhuận ' + fT(h.ln)}</td><td class="s">${fT(h.binh)}</td><td class="s">${fT(h.tram)}</td></tr></tbody></table>
+   <table class="tt-t tt-s" style="margin-top:14px"><thead><tr><th style="text-align:left">Phân chia lợi nhuận</th><th>Vân Phong (5% GTHĐ trước VAT)</th><th>Trâm</th></tr></thead><tbody><tr class="tong"><td style="text-align:left">${tam ? 'Tạm tính' : 'Lợi nhuận ' + fT(h.ln)}</td><td class="s">${fT(h.binh)}</td><td class="s">${fT(h.tram)}</td></tr></tbody></table>
    <table class="tt-t tt-s" style="margin-top:14px"><tbody><tr><td style="text-align:left">Trâm đã chuyển tiền</td><td class="s">${fT(tramBo)}</td></tr>
-   <tr class="tong"><td style="text-align:left">Bình phải chuyển Trâm</td><td class="s" style="color:${x.ckTram ? '#166534' : '#c00'}">${fT(h.tram + tramBo)}${x.ckTram ? ` <a href="#" onclick="dongM();moTep('${x.ckTram.id}');return false" style="font-size:12px">✓ đã chuyển – xem bill</a>` : ''}</td></tr></tbody></table>` + nut, 1);
+   <tr class="tong"><td style="text-align:left">Vân Phong phải chuyển Trâm</td><td class="s" style="color:${x.ckTram ? '#166534' : '#c00'}">${fT(h.tram + tramBo)}${x.ckTram ? ` <a href="#" onclick="dongM();moTep('${x.ckTram.id}');return false" style="font-size:12px">✓ đã chuyển – xem bill</a>` : ''}</td></tr></tbody></table>` + nut, 1);
 }
 async function upBillTram(id) {
   const x = (TH || []).find(r => r.id === id); if (!x) return;
@@ -400,7 +400,7 @@ async function upBillTram(id) {
   i.onchange = async () => {
     const f = i.files[0]; if (!f) return;
     const d = new Date(), dd = String(d.getDate()).padStart(2, '0'), mm = String(d.getMonth() + 1).padStart(2, '0'), dot = f.name.lastIndexOf('.');
-    const ten = `CT-${d.getFullYear()}-BINH-Chuyen_Tram_loi_nhuan_HD${boDau(maTT(x.ten)).replace(/[^\w-]/g, '')}-(${dd}.${mm}.${d.getFullYear()})${dot > 0 ? f.name.slice(dot) : ''}`;
+    const ten = `CT-${d.getFullYear()}-VP-Chuyen_Tram_loi_nhuan_HD${boDau(maTT(x.ten)).replace(/[^\w-]/g, '')}-(${dd}.${mm}.${d.getFullYear()})${dot > 0 ? f.name.slice(dot) : ''}`;
     moM('<div class="loading">Đang tải bill lên…</div>', 1);
     try { await api('upload', { id: x.id, ten, mime: f.type, b64: await docB64(f) }); toast('Đã lưu bill: ' + ten); }
     catch (e) { moM('⚠️ ' + esc(e.message), 1); return; }
