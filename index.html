@@ -213,15 +213,27 @@ function xoaPhien() { try { sessionStorage.removeItem('vp_hd'); localStorage.rem
 /* ---- gọi máy chủ ---- */
 async function api(action, data) {
   if (!API) throw new Error('Chưa cấu hình máy chủ');
-  const goi = async () => { const ac = new AbortController(), hg = setTimeout(() => ac.abort(), 90000);
-    try { const r = await fetch(API, { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, tk: ST.tk, vai: ST.vai || undefined }, data || {})) }); return await r.json(); }
-    finally { clearTimeout(hg); } };
+  const body = JSON.stringify(Object.assign({ action, tk: ST.tk, vai: ST.vai || undefined }, data || {}));
+  const goi = ac => fetch(API, { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body }).then(r => r.json());
+  const ghi = ['login', 'upload', 'userSave', 'userDel', 'doiMK'].includes(action);
   let j;
-  try { j = await goi(); }
-  catch (e) {   // lỗi mạng / máy chủ Google trả trang lỗi → thử lại 1 lần
-    if (action === 'login' || action === 'upload') throw new Error(e.name === 'AbortError' ? 'Máy chủ phản hồi quá lâu, thử lại sau' : 'Lỗi kết nối máy chủ');
-    await new Promise(r => setTimeout(r, 1500));
-    try { j = await goi(); } catch (e2) { throw new Error(e2.name === 'AbortError' ? 'Máy chủ phản hồi quá lâu, bấm Thử lại' : 'Lỗi kết nối máy chủ, bấm Thử lại'); }
+  if (ghi) {   // lệnh có ghi dữ liệu: gửi 1 lần
+    const ac = new AbortController(), hg = setTimeout(() => ac.abort(), 120000);
+    try { j = await goi(ac); } catch (e) { throw new Error(e.name === 'AbortError' ? 'Máy chủ phản hồi quá lâu, thử lại sau' : 'Lỗi kết nối máy chủ'); } finally { clearTimeout(hg); }
+  } else {
+    /* Lệnh chỉ đọc: máy chủ Google đôi khi "treo" không trả kết quả (dù đã chạy xong < 1 giây).
+       Sau 4 giây chưa có thì gửi thêm 1 yêu cầu song song (tối đa 4), lấy cái về trước, hủy các cái còn lại. */
+    const acs = [];
+    j = await new Promise((ok, loi) => {
+      let xong = false, sai = 0, n = 0;
+      const ban = () => {
+        if (xong || n >= 4) return; const ac = new AbortController(); acs.push(ac); n++;
+        goi(ac).then(v => { if (!xong) { xong = true; ok(v); } }, () => { if (++sai >= 4 && !xong) { xong = true; loi(new Error('Lỗi kết nối máy chủ, bấm Thử lại')); } else if (!xong) ban(); });
+      };
+      ban(); const t1 = setInterval(() => { if (xong || n >= 4) clearInterval(t1); else ban(); }, 4000);
+      setTimeout(() => { if (!xong) { xong = true; clearInterval(t1); loi(new Error('Máy chủ phản hồi quá lâu, bấm Thử lại')); } }, 60000);
+    });
+    acs.forEach(a => { try { a.abort(); } catch (e) {} });
   }
   if (!j.ok) { if (j.het) { hetPhien(); } const e = new Error(j.err || 'Lỗi máy chủ'); e.url = j.url; throw e; }
   return j;
@@ -397,11 +409,11 @@ async function moThanhToan(id) {
   for (let i = 0; i < n; i++) { const a = cp[i], b = hd[i]; rows += `<tr><td class="s">${o(a, 'tt')}${ten(a)}</td><td class="s">${o(a, 'vat')}</td><td class="s">${o(b, 'tt')}${ten(b)}</td><td class="s">${o(b, 'vat')}</td><td></td><td></td></tr>`; }
   const tam = !(h.hdra > 0) || tu, tramBo = ct.filter(r => r.loai !== 'Bên A trả' && r.loai !== 'Hóa đơn ra' && r.nguoi === 'Trâm' && r.trang !== 'Chưa trả').reduce((s, r) => s + (+r.tien || 0), 0);
   moM(dau + `<div style="overflow-x:auto"><table class="tt-t tt-s"><thead><tr><th>Chi phí</th><th>VAT</th><th>Hóa đơn</th><th>VAT</th><th>Lợi nhuận</th><th>Chênh VAT</th></tr></thead><tbody>${rows}
-   <tr class="tong"><td class="s">${fT(h.cp)}</td><td class="s">${fT(h.vatv)}</td><td class="s">${!(h.hdra > 0) ? '<i class="muted">chưa xuất</i>' : tam ? '<i>' + fT(h.hdra) + '*</i>' : fT(h.hdra)}</td><td class="s">${tam ? `<i class="muted">${fT(h.vatra)}*</i>` : fT(h.vatra)}</td><td class="s">${tam ? '<i>' + fT(h.ln) + '*</i>' : fT(h.ln)}</td><td class="s">${tam ? '<i>' + fT(h.chenh) + '*</i>' : fT(h.chenh)}</td></tr></tbody></table></div>
-   ${tam ? `<div class="muted" style="font-size:12px;margin-top:4px">* Chưa xuất hóa đơn: ${h.hdra > 0 ? 'cột Hóa đơn ghi tạm bằng tiền khách tạm ứng (đã tách trước thuế / VAT 8%)' : 'tạm tính theo giá trị HĐ ' + fT(h.gt) + ' đ (trước VAT)'}.</div>` : ''}
-   <table class="tt-t tt-s" style="margin-top:14px"><thead><tr><th style="text-align:left">Phân chia lợi nhuận</th><th>Vân Phong (5% GTHĐ trước VAT)</th><th>Trâm</th></tr></thead><tbody><tr class="tong"><td style="text-align:left">${tam ? 'Tạm tính' : 'Lợi nhuận ' + fT(h.ln)}</td><td class="s">${fT(h.binh)}</td><td class="s">${fT(h.tram)}</td></tr></tbody></table>
-   <table class="tt-t tt-s" style="margin-top:14px"><tbody><tr><td style="text-align:left">Trâm đã chuyển tiền</td><td class="s">${fT(tramBo)}</td></tr>
-   <tr class="tong"><td style="text-align:left">Vân Phong phải chuyển Trâm</td><td class="s" style="color:${x.ckTram ? '#166534' : '#c00'}">${fT((h.hdra > 0 ? h.tram : 0) + tramBo)}${!(h.hdra > 0) ? `<div class="muted" style="font-size:11px;font-weight:400">chưa xuất HĐ, chưa thu tiền: chỉ hoàn phần Trâm góp, chưa tính phần lợi nhuận ${fT(h.tram)}</div>` : ''}${x.ckTram ? ` <a href="#" onclick="dongM();moTep('${x.ckTram.id}');return false" style="font-size:12px">✓ đã chuyển – xem bill</a>` : ''}</td></tr></tbody></table>` + nut, 1);
+   <tr class="tong"><td class="s">${fT(h.cp)}</td><td class="s">${fT(h.vatv)}</td><td class="s">${!(h.hdra > 0) ? '<i class="muted">chưa xuất</i>' : tam ? '<i>' + fT(h.hdra) + '*</i>' : fT(h.hdra)}</td><td class="s">${!(h.hdra > 0) ? '<i class="muted">—</i>' : tam ? `<i class="muted">${fT(h.vatra)}*</i>` : fT(h.vatra)}</td><td class="s">${!(h.hdra > 0) ? '<i class="muted">chưa có</i>' : tam ? '<i>' + fT(h.ln) + '*</i>' : fT(h.ln)}</td><td class="s">${!(h.hdra > 0) ? '<i class="muted">—</i>' : tam ? '<i>' + fT(h.chenh) + '*</i>' : fT(h.chenh)}</td></tr></tbody></table></div>
+   ${tam ? `<div class="muted" style="font-size:12px;margin-top:4px">* Chưa xuất hóa đơn: ${h.hdra > 0 ? 'cột Hóa đơn ghi tạm bằng tiền khách tạm ứng (đã tách trước thuế / VAT 8%)' : 'khách chưa trả tiền nên chưa có doanh thu, chưa tính lợi nhuận và chưa chia'}.</div>` : ''}
+   <table class="tt-t tt-s" style="margin-top:14px"><thead><tr><th style="text-align:left">Phân chia lợi nhuận</th><th>Vân Phong (5% GTHĐ trước VAT)</th><th>Trâm</th></tr></thead><tbody><tr class="tong"><td style="text-align:left">${tam ? 'Tạm tính' : 'Lợi nhuận ' + fT(h.ln)}</td><td class="s">${h.hdra > 0 ? fT(h.binh) : '<i class="muted">chưa chia</i>'}</td><td class="s">${h.hdra > 0 ? fT(h.tram) : '<i class="muted">chưa chia</i>'}</td></tr></tbody></table>
+   <table class="tt-t tt-s" style="margin-top:14px"><tbody><tr><td style="text-align:left">Trâm cho Vân Phong mượn (hoàn trả Trâm)</td><td class="s">${fT(tramBo)}</td></tr>
+   <tr class="tong"><td style="text-align:left">Vân Phong phải chuyển Trâm</td><td class="s" style="color:${x.ckTram ? '#166534' : '#c00'}">${fT((h.hdra > 0 ? h.tram : 0) + tramBo)}${!(h.hdra > 0) ? `<div class="muted" style="font-size:11px;font-weight:400">chưa thu tiền: chỉ hoàn tiền Trâm cho mượn</div>` : ''}${x.ckTram ? ` <a href="#" onclick="dongM();moTep('${x.ckTram.id}');return false" style="font-size:12px">✓ đã chuyển – xem bill</a>` : ''}</td></tr></tbody></table>` + nut, 1);
 }
 async function upBillTram(id) {
   const x = (TH || []).find(r => r.id === id); if (!x) return;
