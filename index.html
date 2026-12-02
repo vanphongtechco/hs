@@ -412,11 +412,18 @@ async function upBillTram(id) {
 /* ===== TỔNG HỢP HỢP ĐỒNG ===== */
 let TH = null, THL = { nam: '', tt: '', q: '' };   // tt, q: không còn ô lọc, luôn rỗng
 async function trangTongHop(moi) {
-  $('main').innerHTML = '<div class="loading">Đang tổng hợp hợp đồng…</div>';
-  try { if (!TH || moi) { TT = null; const [a, b] = await Promise.all([api('tongHop'), api('thanhToan').catch(() => null)]); TH = a.ds; TT = b; } else if (!TT) TT = await api('thanhToan').catch(() => null); }
+  if (!TH || moi) $('main').innerHTML = '<div class="loading">Đang tổng hợp hợp đồng…</div>';
+  try { if (!TH || moi) { TT = null; const [a, b] = await Promise.all([api('tongHop', moi ? { moi: 1 } : undefined), api('thanhToan', moi ? { moi: 1 } : undefined).catch(() => null)]); TH = a.ds; TH_T = a.t || Date.now(); TT = b; } else if (!TT) TT = await api('thanhToan').catch(() => null); }
   catch (e) { $('main').innerHTML = '<div class="empty">⚠️ ' + esc(e.message) + '</div>'; return; }
   if (location.hash.slice(1) !== 'tonghop') return;
   veTongHop();
+  if (!moi && !THN && Date.now() - TH_T > 10 * 60e3) capNhatNgam();   // dữ liệu nhớ trên máy chủ đã cũ > 10 phút → quét lại ngầm, xem ngay bản cũ
+}
+let TH_T = 0, THN = false;
+async function capNhatNgam() {
+  THN = true; const nhan = document.getElementById('thNgam'); if (nhan) nhan.style.display = '';
+  try { const [a, b] = await Promise.all([api('tongHop', { moi: 1 }), api('thanhToan', { moi: 1 }).catch(() => null)]); TH = a.ds; TH_T = a.t || Date.now(); if (b) TT = b; if (location.hash.slice(1) === 'tonghop' && $('mdl').classList.contains('hide')) veTongHop(); }
+  catch (e) {} finally { THN = false; const n2 = document.getElementById('thNgam'); if (n2) n2.style.display = 'none'; }
 }
 function veTongHop() {
   const ds = TH || [], namS = [...new Set(ds.map(x => x.nam))].sort().reverse();
@@ -426,7 +433,7 @@ function veTongHop() {
   const the = (so, ten, mau, co) => `<div class="card${co ? ' tien' : ''}" style="padding:14px 16px;flex:${co ? 2 : 1};min-width:150px;overflow:hidden"><div class="muted" style="font-size:12.5px">${ten}</div><div style="font-size:${co || '28px'};font-weight:800;color:${mau};white-space:nowrap">${so}</div></div>`;
   const soTien = v => +String(v || '').replace(/\D/g, '') || 0, fTien = n => n.toLocaleString('vi-VN');
   const tongGT = pv.reduce((a, x) => a + soTien(x.giaTri), 0);
-  $('main').innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="flex:1">📊 Tổng hợp hợp đồng</h2><select class="btn sm" style="width:auto;padding:4px 8px" title="Chọn năm" onchange="THL.nam=this.value;veTongHop()"><option value="">Tất cả năm</option>${namS.map(n => `<option ${n === THL.nam ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><button class="btn sm" onclick="trangTongHop(1)">↻ Làm mới</button></div>
+  $('main').innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="flex:1">📊 Tổng hợp hợp đồng <span id="thNgam" class="muted" style="font-size:12px;font-weight:400;${THN ? '' : 'display:none'}">⟳ đang cập nhật…</span></h2><select class="btn sm" style="width:auto;padding:4px 8px" title="Chọn năm" onchange="THL.nam=this.value;veTongHop()"><option value="">Tất cả năm</option>${namS.map(n => `<option ${n === THL.nam ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><button class="btn sm" onclick="trangTongHop(1)">↻ Làm mới</button></div>
    <div class="thes" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">${the(pv.length, 'Tổng số hợp đồng' + (THL.nam ? ' năm ' + esc(THL.nam) : ''), 'var(--navy)')}${the(fTien(tongGT) + ' <span style="font-size:.6em;font-weight:600">đ</span>', 'Tổng giá trị hợp đồng', 'var(--navy)', 'clamp(16px, 2.2vw, 26px)')}${the(xong, 'Hoàn thành', '#166534')}${the(pv.length - xong, 'Đang thực hiện', '#b45309')}
    <div class="card thtb" style="overflow-x:auto"><table><thead><tr><th>Năm</th><th>Hợp đồng</th><th style="text-align:right">Giá trị HĐ (đ)</th><th class="dt">Ngày ký</th><th class="dt">Ngày kết thúc</th><th>Đối tác</th><th>Tình trạng</th></tr></thead><tbody>
    ${loc.map(x => `<tr><td data-l="Năm">${esc(x.nam)}</td><td class="nm" style="min-width:240px;word-break:break-word"><a href="#" style="font-weight:600" title="Xem thanh toán hợp đồng" onclick="moThanhToan('${x.id}');return false">💰 ${esc(x.ten)}</a> <a href="#hd/${x.id}" title="Xem tất cả file trong thư mục" style="font-size:12.5px;text-decoration:none">📁</a>${x.tram && laAdmin() ? ' <span class="badge">Trâm</span>' : ''}</td><td class="so" data-l="Giá trị HĐ" style="text-align:right;white-space:nowrap">${x.giaTri ? fTien(soTien(x.giaTri)) : '—'}</td><td class="dt" data-l="Ngày ký">${esc(x.ngayKy || '—')}</td><td class="dt" data-l="Kết thúc"><div class="kt"><span>${esc(x.ngayKT || '—')}</span>${(x.ketThuc || []).map(d => `<div><a href="#" style="font-size:12px" title="${esc(d.ten)}" onclick="moTep('${d.id}');return false">${d.loai === 'Hóa đơn' ? '🧾' : '📋'} ${esc(d.loai)}</a></div>`).join('')}</div></td><td data-l="Đối tác">${esc(x.doiTac || '—')}</td>
