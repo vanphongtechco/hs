@@ -87,6 +87,16 @@ td.sz,td.dt{white-space:nowrap;color:var(--mut);font-size:13px}
 /* modal */
 #mdl{position:fixed;inset:0;background:rgba(10,20,35,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
 #mdl .box{background:#fff;border-radius:12px;width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:22px}
+#mdl .box.rong{max-width:1000px}
+.tt-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0}
+.tt-g div{background:#f5f7fa;border-radius:8px;padding:8px 10px}
+.tt-g small{display:block;color:var(--mut);font-size:12px}
+.tt-g b{font-size:15px}
+.tt-g .hl{background:#eefaf2}.tt-g .hl b{color:#1c7a43}
+.tt-t{width:100%;border-collapse:collapse;font-size:13px}
+.tt-t th,.tt-t td{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+.tt-t td.s{text-align:right;white-space:nowrap}
+.tt-t tr.cho td{color:#b45309}
 #viewer{position:fixed;inset:0;z-index:60;background:rgba(10,20,35,.85);display:flex;flex-direction:column}
 #viewer .bar{display:flex;align-items:center;gap:10px;padding:10px 16px;color:#fff}
 #viewer .bar b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -207,7 +217,7 @@ async function api(action, data) {
 function hetPhien() { xoaPhien(); ST.tk = ''; toast('Phiên đăng nhập đã hết – đăng nhập lại', 1); hienLogin(); }
 
 function toast(m, err) { const t = $('toast'); t.textContent = m; t.className = err ? 'err' : ''; clearTimeout(t._h); t._h = setTimeout(() => t.className = 'hide', 3500); }
-function moM(h) { $('mdlBox').innerHTML = h; $('mdl').classList.remove('hide'); }
+function moM(h, rong) { $('mdlBox').classList.toggle('rong', !!rong); $('mdlBox').innerHTML = h; $('mdl').classList.remove('hide'); }
 function dongM() { $('mdl').classList.add('hide'); }
 
 /* ===== ĐĂNG NHẬP ===== */
@@ -222,7 +232,7 @@ async function doLogin() {
   finally { $('lgBtn').disabled = false; $('lgBtn').textContent = 'Đăng nhập'; }
 }
 async function doiVai() {
-  ST.vai = ST.vai === 'tram' ? '' : 'tram'; ST.cache = {}; TH = null;
+  ST.vai = ST.vai === 'tram' ? '' : 'tram'; ST.cache = {}; TH = null; TT = null;
   try { const r = await api('me'); ST.me = r.me; ST.goc = r.goc; luuPhien(true); toast(ST.vai ? 'Đang xem với vai Trâm' : 'Đã về vai Quản trị'); location.hash = ''; hienApp(); }
   catch (e) { ST.vai = ''; toast(e.message, 1); }
 }
@@ -336,11 +346,41 @@ async function taiLen(k, id, files) {
   }
   if (n) { TH = null; lamMoi(k, id); }
 }
+/* ===== THANH TOÁN HỢP ĐỒNG (đọc từ file TH-…Tong_hop_HD_voi_Tram.xlsx) ===== */
+let TT = null;
+const fT = n => (typeof n === 'number' && isFinite(n)) ? Math.round(n).toLocaleString('vi-VN') : '—';
+function maTT(ten) {
+  const t = boDau(ten || '');
+  if (/lo nung/i.test(t)) return 'HUE-LN';
+  if (/khuay|OS20/i.test(t)) return 'HUE-OS20';
+  const m = t.match(/^H[DĐ]_(\d+)/i); if (!m) return '';
+  return m[1] === '105' ? '110' : m[1] === '10' ? '10-VĐ' : m[1];
+}
+async function moThanhToan(id) {
+  const x = (TH || []).find(r => r.id === id); if (!x) return;
+  moM('<div class="loading">Đang tải thanh toán…</div>', 1);
+  try { if (!TT) TT = await api('thanhToan'); } catch (e) { moM('⚠️ ' + esc(e.message), 1); return; }
+  const ma = maTT(x.ten), h = TT.hd[ma], ct = TT.ct.filter(r => r.ma === ma);
+  const link = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">${x.fileHD ? `<button class="btn sm" onclick="dongM();moTep('${x.fileHD.id}')">📄 File hợp đồng</button>` : ''}<button class="btn sm" onclick="dongM();location.hash='#hd/${x.id}'">📁 Thư mục</button>${TT.file && laAdmin() ? `<button class="btn sm" onclick="taiTep('${TT.file.id}')">⬇ File tổng hợp Excel</button>` : ''}<span style="flex:1"></span><button class="btn pri" onclick="dongM()">Đóng</button></div>`;
+  if (!h) { moM(`<h3 style="margin-top:0">💰 ${esc(x.ten)}</h3><div class="muted">Hợp đồng này chưa có trong file tổng hợp thanh toán${TT.file ? ' (' + esc(TT.file.ten) + ')' : ''}.</div>${link}`, 1); return; }
+  const o = (n, v, c) => `<div class="${c || ''}"><small>${n}</small><b>${fT(v)}</b></div>`;
+  let tk = '';
+  if (x.hdRa && TT.tk && Object.keys(TT.tk).length) tk = `<div class="muted" style="font-size:13px;margin-top:6px">Tất toán chung các HĐ đã xong: Trâm đã bỏ ra <b>${fT(TT.tk['Số tiền Trâm đã bỏ ra'])}</b> · Đã chuyển cho Trâm <b>${fT(TT.tk['Đã chuyển cho Trâm'])}</b> · Còn phải chuyển <b style="color:#c00">${fT(TT.tk['CÒN PHẢI CHUYỂN CHO TRÂM'])}</b></div>`;
+  moM(`<h3 style="margin:0 0 4px">💰 Thanh toán: ${esc(h.ten || x.ten)}</h3>
+   <div class="muted" style="font-size:12.5px">${x.hdRa ? '✓ Đã xuất hóa đơn – số liệu thực tế' : 'Chưa xuất hóa đơn – lợi nhuận, VAT đầu ra đang tạm tính'} · Số liệu trước thuế (trừ cột tiền về/chi ra)</div>
+   <div class="tt-g">${o('Giá trị HĐ', h.gt)}${o('Chi phí', h.cp)}${o('VAT đầu vào', h.vatv)}${o('Hóa đơn ra', h.hdra)}${o('VAT đầu ra', h.vatra)}${o('Lợi nhuận', h.ln, 'hl')}${o('Chênh VAT (phải nộp)', h.chenh)}${o('Bình (5%)', h.binh)}${o('Trâm', h.tram, 'hl')}${o('Khách đã chuyển về', h.ve)}${o('Đã chi ra', h.di)}</div>
+   ${h.note ? `<div style="font-size:13px;margin-bottom:10px">📝 ${esc(h.note)}</div>` : ''}${tk}
+   <h4 style="margin:14px 0 6px">Chứng từ (${ct.length})</h4>
+   <div style="overflow-x:auto"><table class="tt-t"><thead><tr><th>Ngày</th><th>Loại</th><th>Nội dung</th><th style="text-align:right">Tiền (gồm VAT)</th><th style="text-align:right">Trước thuế</th><th style="text-align:right">VAT</th><th>Trạng thái</th><th>Người trả</th></tr></thead><tbody>
+   ${ct.map(r => `<tr class="${r.trang === 'Chưa trả' ? 'cho' : ''}"><td style="white-space:nowrap">${esc(r.ngay)}</td><td>${esc(r.loai)}</td><td>${esc(r.nd)}${r.cTu ? `<div class="muted" style="font-size:11.5px">${esc(r.cTu)}</div>` : ''}${r.note ? `<div class="muted" style="font-size:11.5px">${esc(r.note)}</div>` : ''}</td><td class="s">${fT(r.tien)}</td><td class="s">${fT(r.tt)}</td><td class="s">${fT(r.vat)}</td><td>${esc(r.trang)}</td><td>${esc(r.nguoi)}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">Chưa có chứng từ</td></tr>'}
+   </tbody></table></div>
+   <div class="muted" style="font-size:11.5px;margin-top:8px">Nguồn: ${TT.file ? esc(TT.file.ten) + ' – cập nhật ' + new Date(TT.file.sua).toLocaleString('vi-VN') : ''}</div>${link}`, 1);
+}
 /* ===== TỔNG HỢP HỢP ĐỒNG ===== */
 let TH = null, THL = { nam: '', tt: '', q: '' };   // tt, q: không còn ô lọc, luôn rỗng
 async function trangTongHop(moi) {
   $('main').innerHTML = '<div class="loading">Đang tổng hợp hợp đồng…</div>';
-  try { if (!TH || moi) TH = (await api('tongHop')).ds; }
+  try { if (!TH || moi) { TH = (await api('tongHop')).ds; TT = null; } }
   catch (e) { $('main').innerHTML = '<div class="empty">⚠️ ' + esc(e.message) + '</div>'; return; }
   if (location.hash.slice(1) !== 'tonghop') return;
   veTongHop();
@@ -356,7 +396,7 @@ function veTongHop() {
   $('main').innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="flex:1">📊 Tổng hợp hợp đồng</h2><select class="btn sm" style="width:auto;padding:4px 8px" title="Chọn năm" onchange="THL.nam=this.value;veTongHop()"><option value="">Tất cả năm</option>${namS.map(n => `<option ${n === THL.nam ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><button class="btn sm" onclick="trangTongHop(1)">↻ Làm mới</button></div>
    <div class="thes" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">${the(pv.length, 'Tổng số hợp đồng' + (THL.nam ? ' năm ' + esc(THL.nam) : ''), 'var(--navy)')}${the(fTien(tongGT) + ' <span style="font-size:.6em;font-weight:600">đ</span>', 'Tổng giá trị hợp đồng', 'var(--navy)', 'clamp(16px, 2.2vw, 26px)')}${the(xong, 'Đã hoàn thành', '#166534')}${the(pv.length - xong, 'Đang thực hiện', '#b45309')}
    <div class="card thtb" style="overflow-x:auto"><table><thead><tr><th>Năm</th><th>Hợp đồng</th><th style="text-align:right">Giá trị HĐ (đ)</th><th class="dt">Ngày ký</th><th class="dt">Ngày kết thúc</th><th>Đối tác</th><th>Tình trạng</th></tr></thead><tbody>
-   ${loc.map(x => `<tr><td data-l="Năm">${esc(x.nam)}</td><td class="nm" style="min-width:240px;word-break:break-word">${x.fileHD ? `<a href="#" style="font-weight:600" title="Mở file hợp đồng: ${esc(x.fileHD.ten)}" onclick="moTep('${x.fileHD.id}');return false">📄 ${esc(x.ten)}</a>` : `<span class="ic">📄</span>${esc(x.ten)} <span class="muted" style="font-size:12px">(chưa có file HĐ)</span>`} <a href="#hd/${x.id}" title="Xem tất cả file trong thư mục" style="font-size:12.5px;text-decoration:none">📁</a>${x.tram && laAdmin() ? ' <span class="badge">Trâm</span>' : ''}</td><td class="so" data-l="Giá trị HĐ" style="text-align:right;white-space:nowrap">${x.giaTri ? fTien(soTien(x.giaTri)) : '—'}</td><td class="dt" data-l="Ngày ký">${esc(x.ngayKy || '—')}</td><td class="dt" data-l="Kết thúc"><div class="kt"><span>${esc(x.ngayKT || '—')}</span>${(x.ketThuc || []).map(d => `<div><a href="#" style="font-size:12px" title="${esc(d.ten)}" onclick="moTep('${d.id}');return false">${d.loai === 'Hóa đơn' ? '🧾' : '📋'} ${esc(d.loai)}</a></div>`).join('')}</div></td><td data-l="Đối tác">${esc(x.doiTac || '—')}</td>
+   ${loc.map(x => `<tr><td data-l="Năm">${esc(x.nam)}</td><td class="nm" style="min-width:240px;word-break:break-word"><a href="#" style="font-weight:600" title="Xem thanh toán hợp đồng" onclick="moThanhToan('${x.id}');return false">💰 ${esc(x.ten)}</a> <a href="#hd/${x.id}" title="Xem tất cả file trong thư mục" style="font-size:12.5px;text-decoration:none">📁</a>${x.tram && laAdmin() ? ' <span class="badge">Trâm</span>' : ''}</td><td class="so" data-l="Giá trị HĐ" style="text-align:right;white-space:nowrap">${x.giaTri ? fTien(soTien(x.giaTri)) : '—'}</td><td class="dt" data-l="Ngày ký">${esc(x.ngayKy || '—')}</td><td class="dt" data-l="Kết thúc"><div class="kt"><span>${esc(x.ngayKT || '—')}</span>${(x.ketThuc || []).map(d => `<div><a href="#" style="font-size:12px" title="${esc(d.ten)}" onclick="moTep('${d.id}');return false">${d.loai === 'Hóa đơn' ? '🧾' : '📋'} ${esc(d.loai)}</a></div>`).join('')}</div></td><td data-l="Đối tác">${esc(x.doiTac || '—')}</td>
     <td data-l="Tình trạng">${x.hdRa ? `<span class="badge xong" title="Hóa đơn: ${esc(x.hdRa)}">✓ Hoàn thành</span>` : '<span class="badge" style="background:#fff4e5;color:#b45309">Đang thực hiện</span>'}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Không có hợp đồng phù hợp</td></tr>'}
    </tbody></table></div>`;
 }
