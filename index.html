@@ -87,7 +87,10 @@ td.sz,td.dt{white-space:nowrap;color:var(--mut);font-size:13px}
 /* modal */
 #mdl{position:fixed;inset:0;background:rgba(10,20,35,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
 #mdl .box{background:#fff;border-radius:12px;width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:22px}
-#mdl .box.rong{max-width:1000px}
+#mdl .box.rong{max-width:820px}
+.tt-s th{text-align:right;background:#f5f7fa;white-space:nowrap}
+.tt-s td{font-size:14px}
+.tt-s tr.tong td{font-weight:700;border-top:2px solid var(--navy);background:#f8fafc}
 .tt-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin:12px 0}
 .tt-g div{background:#f5f7fa;border-radius:8px;padding:8px 10px}
 .tt-g small{display:block;color:var(--mut);font-size:12px}
@@ -356,31 +359,56 @@ function maTT(ten) {
   const m = t.match(/^H[DĐ]_(\d+)/i); if (!m) return '';
   return m[1] === '105' ? '110' : m[1] === '10' ? '10-VĐ' : m[1];
 }
+const TTHAI = [['Đang thực hiện', '#fff4e5', '#b45309'], ['Đã nghiệm thu', '#e8f0fe', '#1a56b0'], ['Đã xuất hóa đơn', '#eef2ff', '#4338ca'], ['Đã thanh toán', '#e6f7f1', '#0f766e'], ['Hoàn thành', '#dcfce7', '#166534']];
+function trangThai(x) {   // tự động theo file trong thư mục HĐ + file tổng hợp
+  if (x.ckTram) return 4;
+  const h = TT && TT.hd && TT.hd[maTT(x.ten)];
+  if (h && h.hdra > 0 && h.ve >= h.hdra + h.vatra - 1000) return 3;
+  if (x.hdRa) return 2;
+  if ((x.ketThuc || []).some(d => /Nghiệm thu|BB bàn giao|Thanh lý/.test(d.loai))) return 1;
+  return 0;
+}
+const bTT = i => `<span class="badge" style="background:${TTHAI[i][1]};color:${TTHAI[i][2]}">${i === 4 ? '✓ ' : ''}${TTHAI[i][0]}</span>`;
 async function moThanhToan(id) {
   const x = (TH || []).find(r => r.id === id); if (!x) return;
   moM('<div class="loading">Đang tải thanh toán…</div>', 1);
   try { if (!TT) TT = await api('thanhToan'); } catch (e) { moM('⚠️ ' + esc(e.message), 1); return; }
-  const ma = maTT(x.ten), h = TT.hd[ma], ct = TT.ct.filter(r => r.ma === ma);
-  const link = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">${x.fileHD ? `<button class="btn sm" onclick="dongM();moTep('${x.fileHD.id}')">📄 File hợp đồng</button>` : ''}<button class="btn sm" onclick="dongM();location.hash='#hd/${x.id}'">📁 Thư mục</button>${TT.file && laAdmin() ? `<button class="btn sm" onclick="taiTep('${TT.file.id}')">⬇ File tổng hợp Excel</button>` : ''}<span style="flex:1"></span><button class="btn pri" onclick="dongM()">Đóng</button></div>`;
-  if (!h) { moM(`<h3 style="margin-top:0">💰 ${esc(x.ten)}</h3><div class="muted">Hợp đồng này chưa có trong file tổng hợp thanh toán${TT.file ? ' (' + esc(TT.file.ten) + ')' : ''}.</div>${link}`, 1); return; }
-  const o = (n, v, c) => `<div class="${c || ''}"><small>${n}</small><b>${fT(v)}</b></div>`;
-  let tk = '';
-  if (x.hdRa && TT.tk && Object.keys(TT.tk).length) tk = `<div class="muted" style="font-size:13px;margin-top:6px">Tất toán chung các HĐ đã xong: Trâm đã bỏ ra <b>${fT(TT.tk['Số tiền Trâm đã bỏ ra'])}</b> · Đã chuyển cho Trâm <b>${fT(TT.tk['Đã chuyển cho Trâm'])}</b> · Còn phải chuyển <b style="color:#c00">${fT(TT.tk['CÒN PHẢI CHUYỂN CHO TRÂM'])}</b></div>`;
-  moM(`<h3 style="margin:0 0 4px">💰 Thanh toán: ${esc(h.ten || x.ten)}</h3>
-   <div class="muted" style="font-size:12.5px">${x.hdRa ? '✓ Đã xuất hóa đơn – số liệu thực tế' : 'Chưa xuất hóa đơn – lợi nhuận, VAT đầu ra đang tạm tính'} · Số liệu trước thuế (trừ cột tiền về/chi ra)</div>
-   <div class="tt-g">${o('Giá trị HĐ', h.gt)}${o('Chi phí', h.cp)}${o('VAT đầu vào', h.vatv)}${o('Hóa đơn ra', h.hdra)}${o('VAT đầu ra', h.vatra)}${o('Lợi nhuận', h.ln, 'hl')}${o('Chênh VAT (phải nộp)', h.chenh)}${o('Bình (5%)', h.binh)}${o('Trâm', h.tram, 'hl')}${o('Khách đã chuyển về', h.ve)}${o('Đã chi ra', h.di)}</div>
-   ${h.note ? `<div style="font-size:13px;margin-bottom:10px">📝 ${esc(h.note)}</div>` : ''}${tk}
-   <h4 style="margin:14px 0 6px">Chứng từ (${ct.length})</h4>
-   <div style="overflow-x:auto"><table class="tt-t"><thead><tr><th>Ngày</th><th>Loại</th><th>Nội dung</th><th style="text-align:right">Tiền (gồm VAT)</th><th style="text-align:right">Trước thuế</th><th style="text-align:right">VAT</th><th>Trạng thái</th><th>Người trả</th></tr></thead><tbody>
-   ${ct.map(r => `<tr class="${r.trang === 'Chưa trả' ? 'cho' : ''}"><td style="white-space:nowrap">${esc(r.ngay)}</td><td>${esc(r.loai)}</td><td>${esc(r.nd)}${r.cTu ? `<div class="muted" style="font-size:11.5px">${esc(r.cTu)}</div>` : ''}${r.note ? `<div class="muted" style="font-size:11.5px">${esc(r.note)}</div>` : ''}</td><td class="s">${fT(r.tien)}</td><td class="s">${fT(r.tt)}</td><td class="s">${fT(r.vat)}</td><td>${esc(r.trang)}</td><td>${esc(r.nguoi)}</td></tr>`).join('') || '<tr><td colspan="8" class="muted">Chưa có chứng từ</td></tr>'}
-   </tbody></table></div>
-   <div class="muted" style="font-size:11.5px;margin-top:8px">Nguồn: ${TT.file ? esc(TT.file.ten) + ' – cập nhật ' + new Date(TT.file.sua).toLocaleString('vi-VN') : ''}</div>${link}`, 1);
+  const ma = maTT(x.ten), h = TT.hd[ma], ct = TT.ct.filter(r => r.ma === ma), st = trangThai(x);
+  const nut = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">${coSua() && !x.ckTram && h ? `<button class="btn sm pri" onclick="upBillTram('${x.id}')">⬆ Up bill Bình CK cho Trâm</button>` : ''}${x.fileHD ? `<button class="btn sm" onclick="dongM();moTep('${x.fileHD.id}')">📄 File hợp đồng</button>` : ''}<button class="btn sm" onclick="dongM();location.hash='#hd/${x.id}'">📁 Thư mục</button><span style="flex:1"></span><button class="btn" onclick="dongM()">Đóng</button></div>`;
+  const dau = `<h3 style="margin:0 0 6px">💰 ${esc(x.ten)}</h3><div style="margin-bottom:10px">${bTT(st)}</div>`;
+  if (!h) { moM(dau + `<div class="muted">Hợp đồng này chưa có trong file tổng hợp thanh toán.</div>` + nut, 1); return; }
+  const cp = ct.filter(r => r.loai !== 'Bên A trả' && r.loai !== 'Hóa đơn ra'), hd = ct.filter(r => r.loai === 'Hóa đơn ra');
+  const n = Math.max(cp.length, hd.length, 1), o = (r, k) => r ? `${fT(r[k])}` : '';
+  const ten = r => r ? `<div class="muted" style="font-size:11px;white-space:normal">${esc(r.nd)}${r.trang === 'Chưa trả' ? ' <span style="color:#b45309">(chưa trả)</span>' : ''}</div>` : '';
+  let rows = '';
+  for (let i = 0; i < n; i++) { const a = cp[i], b = hd[i]; rows += `<tr><td class="s">${o(a, 'tt')}${ten(a)}</td><td class="s">${o(a, 'vat')}</td><td class="s">${o(b, 'tt')}${ten(b)}</td><td class="s">${o(b, 'vat')}</td><td></td><td></td></tr>`; }
+  const tam = !(h.hdra > 0), tramBo = cp.filter(r => r.nguoi === 'Trâm').reduce((s, r) => s + (+r.tien || 0), 0);
+  moM(dau + `<div style="overflow-x:auto"><table class="tt-t tt-s"><thead><tr><th>Chi phí</th><th>VAT</th><th>Hóa đơn</th><th>VAT</th><th>Lợi nhuận</th><th>Chênh VAT</th></tr></thead><tbody>${rows}
+   <tr class="tong"><td class="s">${fT(h.cp)}</td><td class="s">${fT(h.vatv)}</td><td class="s">${tam ? '<i class="muted">chưa xuất</i>' : fT(h.hdra)}</td><td class="s">${tam ? `<i class="muted">${fT(h.vatra)}*</i>` : fT(h.vatra)}</td><td class="s">${tam ? '<i>' + fT(h.ln) + '*</i>' : fT(h.ln)}</td><td class="s">${tam ? '<i>' + fT(h.chenh) + '*</i>' : fT(h.chenh)}</td></tr></tbody></table></div>
+   ${tam ? `<div class="muted" style="font-size:12px;margin-top:4px">* Chưa xuất hóa đơn: tạm tính theo giá trị HĐ ${fT(h.gt)} đ (trước VAT).</div>` : ''}
+   <table class="tt-t tt-s" style="margin-top:14px"><thead><tr><th style="text-align:left">Phân chia lợi nhuận</th><th>Bình (5% GTHĐ trước VAT)</th><th>Trâm</th></tr></thead><tbody><tr class="tong"><td style="text-align:left">${tam ? 'Tạm tính' : 'Lợi nhuận ' + fT(h.ln)}</td><td class="s">${fT(h.binh)}</td><td class="s">${fT(h.tram)}</td></tr></tbody></table>
+   <table class="tt-t tt-s" style="margin-top:14px"><tbody><tr><td style="text-align:left">Trâm đã chuyển tiền</td><td class="s">${fT(tramBo)}</td></tr>
+   <tr class="tong"><td style="text-align:left">Bình phải chuyển Trâm</td><td class="s" style="color:${x.ckTram ? '#166534' : '#c00'}">${fT(h.tram + tramBo)}${x.ckTram ? ` <a href="#" onclick="dongM();moTep('${x.ckTram.id}');return false" style="font-size:12px">✓ đã chuyển – xem bill</a>` : ''}</td></tr></tbody></table>` + nut, 1);
+}
+async function upBillTram(id) {
+  const x = (TH || []).find(r => r.id === id); if (!x) return;
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*,.pdf';
+  i.onchange = async () => {
+    const f = i.files[0]; if (!f) return;
+    const d = new Date(), dd = String(d.getDate()).padStart(2, '0'), mm = String(d.getMonth() + 1).padStart(2, '0'), dot = f.name.lastIndexOf('.');
+    const ten = `CT-${d.getFullYear()}-BINH-Chuyen_Tram_loi_nhuan_HD${boDau(maTT(x.ten)).replace(/[^\w-]/g, '')}-(${dd}.${mm}.${d.getFullYear()})${dot > 0 ? f.name.slice(dot) : ''}`;
+    moM('<div class="loading">Đang tải bill lên…</div>', 1);
+    try { await api('upload', { id: x.id, ten, mime: f.type, b64: await docB64(f) }); toast('Đã lưu bill: ' + ten); }
+    catch (e) { moM('⚠️ ' + esc(e.message), 1); return; }
+    TH = null; await trangTongHop(true); moThanhToan(id);
+  };
+  i.click();
 }
 /* ===== TỔNG HỢP HỢP ĐỒNG ===== */
 let TH = null, THL = { nam: '', tt: '', q: '' };   // tt, q: không còn ô lọc, luôn rỗng
 async function trangTongHop(moi) {
   $('main').innerHTML = '<div class="loading">Đang tổng hợp hợp đồng…</div>';
-  try { if (!TH || moi) { TH = (await api('tongHop')).ds; TT = null; } }
+  try { if (!TH || moi) { TT = null; const [a, b] = await Promise.all([api('tongHop'), api('thanhToan').catch(() => null)]); TH = a.ds; TT = b; } else if (!TT) TT = await api('thanhToan').catch(() => null); }
   catch (e) { $('main').innerHTML = '<div class="empty">⚠️ ' + esc(e.message) + '</div>'; return; }
   if (location.hash.slice(1) !== 'tonghop') return;
   veTongHop();
@@ -389,15 +417,15 @@ function veTongHop() {
   const ds = TH || [], namS = [...new Set(ds.map(x => x.nam))].sort().reverse();
   const loc = ds.filter(x => (!THL.nam || x.nam === THL.nam) && (!THL.tt || (THL.tt === 'xong') === !!x.hdRa) && (!THL.q || x.ten.toLowerCase().includes(THL.q.toLowerCase())))
     .sort((a, b) => { const k = x => x.ngayKy ? x.ngayKy.split('/').reverse().join('') : '9' + x.nam; return k(a).localeCompare(k(b)) || a.ten.localeCompare(b.ten, 'vi', { numeric: true }); });   // theo ngày ký, HĐ chưa có ngày ký xếp cuối
-  const pv = ds.filter(x => !THL.nam || x.nam === THL.nam), xong = pv.filter(x => x.hdRa).length;
+  const pv = ds.filter(x => !THL.nam || x.nam === THL.nam), xong = pv.filter(x => trangThai(x) === 4).length;
   const the = (so, ten, mau, co) => `<div class="card${co ? ' tien' : ''}" style="padding:14px 16px;flex:${co ? 2 : 1};min-width:150px;overflow:hidden"><div class="muted" style="font-size:12.5px">${ten}</div><div style="font-size:${co || '28px'};font-weight:800;color:${mau};white-space:nowrap">${so}</div></div>`;
   const soTien = v => +String(v || '').replace(/\D/g, '') || 0, fTien = n => n.toLocaleString('vi-VN');
   const tongGT = pv.reduce((a, x) => a + soTien(x.giaTri), 0);
   $('main').innerHTML = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="flex:1">📊 Tổng hợp hợp đồng</h2><select class="btn sm" style="width:auto;padding:4px 8px" title="Chọn năm" onchange="THL.nam=this.value;veTongHop()"><option value="">Tất cả năm</option>${namS.map(n => `<option ${n === THL.nam ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select><button class="btn sm" onclick="trangTongHop(1)">↻ Làm mới</button></div>
-   <div class="thes" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">${the(pv.length, 'Tổng số hợp đồng' + (THL.nam ? ' năm ' + esc(THL.nam) : ''), 'var(--navy)')}${the(fTien(tongGT) + ' <span style="font-size:.6em;font-weight:600">đ</span>', 'Tổng giá trị hợp đồng', 'var(--navy)', 'clamp(16px, 2.2vw, 26px)')}${the(xong, 'Đã hoàn thành', '#166534')}${the(pv.length - xong, 'Đang thực hiện', '#b45309')}
+   <div class="thes" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">${the(pv.length, 'Tổng số hợp đồng' + (THL.nam ? ' năm ' + esc(THL.nam) : ''), 'var(--navy)')}${the(fTien(tongGT) + ' <span style="font-size:.6em;font-weight:600">đ</span>', 'Tổng giá trị hợp đồng', 'var(--navy)', 'clamp(16px, 2.2vw, 26px)')}${the(xong, 'Hoàn thành', '#166534')}${the(pv.length - xong, 'Đang thực hiện', '#b45309')}
    <div class="card thtb" style="overflow-x:auto"><table><thead><tr><th>Năm</th><th>Hợp đồng</th><th style="text-align:right">Giá trị HĐ (đ)</th><th class="dt">Ngày ký</th><th class="dt">Ngày kết thúc</th><th>Đối tác</th><th>Tình trạng</th></tr></thead><tbody>
    ${loc.map(x => `<tr><td data-l="Năm">${esc(x.nam)}</td><td class="nm" style="min-width:240px;word-break:break-word"><a href="#" style="font-weight:600" title="Xem thanh toán hợp đồng" onclick="moThanhToan('${x.id}');return false">💰 ${esc(x.ten)}</a> <a href="#hd/${x.id}" title="Xem tất cả file trong thư mục" style="font-size:12.5px;text-decoration:none">📁</a>${x.tram && laAdmin() ? ' <span class="badge">Trâm</span>' : ''}</td><td class="so" data-l="Giá trị HĐ" style="text-align:right;white-space:nowrap">${x.giaTri ? fTien(soTien(x.giaTri)) : '—'}</td><td class="dt" data-l="Ngày ký">${esc(x.ngayKy || '—')}</td><td class="dt" data-l="Kết thúc"><div class="kt"><span>${esc(x.ngayKT || '—')}</span>${(x.ketThuc || []).map(d => `<div><a href="#" style="font-size:12px" title="${esc(d.ten)}" onclick="moTep('${d.id}');return false">${d.loai === 'Hóa đơn' ? '🧾' : '📋'} ${esc(d.loai)}</a></div>`).join('')}</div></td><td data-l="Đối tác">${esc(x.doiTac || '—')}</td>
-    <td data-l="Tình trạng">${x.hdRa ? `<span class="badge xong" title="Hóa đơn: ${esc(x.hdRa)}">✓ Hoàn thành</span>` : '<span class="badge" style="background:#fff4e5;color:#b45309">Đang thực hiện</span>'}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Không có hợp đồng phù hợp</td></tr>'}
+    <td data-l="Tình trạng">${bTT(trangThai(x))}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Không có hợp đồng phù hợp</td></tr>'}
    </tbody></table></div>`;
 }
 function lamMoi(k, id) { delete ST.cache[k + '/' + id]; moThuMuc(k, id); }
