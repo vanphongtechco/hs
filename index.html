@@ -213,8 +213,16 @@ function xoaPhien() { try { sessionStorage.removeItem('vp_hd'); localStorage.rem
 /* ---- gọi máy chủ ---- */
 async function api(action, data) {
   if (!API) throw new Error('Chưa cấu hình máy chủ');
-  const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, tk: ST.tk, vai: ST.vai || undefined }, data || {})) });
-  const j = await r.json();
+  const goi = async () => { const ac = new AbortController(), hg = setTimeout(() => ac.abort(), 90000);
+    try { const r = await fetch(API, { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action, tk: ST.tk, vai: ST.vai || undefined }, data || {})) }); return await r.json(); }
+    finally { clearTimeout(hg); } };
+  let j;
+  try { j = await goi(); }
+  catch (e) {   // lỗi mạng / máy chủ Google trả trang lỗi → thử lại 1 lần
+    if (action === 'login' || action === 'upload') throw new Error(e.name === 'AbortError' ? 'Máy chủ phản hồi quá lâu, thử lại sau' : 'Lỗi kết nối máy chủ');
+    await new Promise(r => setTimeout(r, 1500));
+    try { j = await goi(); } catch (e2) { throw new Error(e2.name === 'AbortError' ? 'Máy chủ phản hồi quá lâu, bấm Thử lại' : 'Lỗi kết nối máy chủ, bấm Thử lại'); }
+  }
   if (!j.ok) { if (j.het) { hetPhien(); } const e = new Error(j.err || 'Lỗi máy chủ'); e.url = j.url; throw e; }
   return j;
 }
@@ -412,11 +420,13 @@ async function upBillTram(id) {
 /* ===== TỔNG HỢP HỢP ĐỒNG ===== */
 let TH = null, THL = { nam: '', tt: '', q: '' };   // tt, q: không còn ô lọc, luôn rỗng
 async function trangTongHop(moi) {
-  if (!TH || moi) $('main').innerHTML = '<div class="loading">Đang tổng hợp hợp đồng…</div>';
+  if (!TH || moi) $('main').innerHTML = '<div class="loading">Đang tổng hợp hợp đồng… <span id="thDem"></span></div>';
+  const t0 = Date.now(), dem = setInterval(() => { const e = document.getElementById('thDem'); if (e) e.textContent = Math.round((Date.now() - t0) / 1000) + ' giây'; else clearInterval(dem); }, 1000);
   try { if (!TH || moi) { TT = null; const [a, b] = await Promise.all([api('tongHop', moi ? { moi: 1 } : undefined), api('thanhToan', moi ? { moi: 1 } : undefined).catch(() => null)]); TH = a.ds; TH_T = a.t || Date.now(); TT = b; } else if (!TT) TT = await api('thanhToan').catch(() => null); }
-  catch (e) { $('main').innerHTML = '<div class="empty">⚠️ ' + esc(e.message) + '</div>'; return; }
+  catch (e) { clearInterval(dem); $('main').innerHTML = '<div class="empty">⚠️ ' + esc(e.message) + ' <button class="btn sm" onclick="trangTongHop(1)">Thử lại</button></div>'; return; }
+  clearInterval(dem);
   if (location.hash.slice(1) !== 'tonghop') return;
-  veTongHop();
+  try { veTongHop(); } catch (e) { $('main').innerHTML = '<div class="empty">⚠️ Lỗi hiển thị: ' + esc(e.message) + ' <button class="btn sm" onclick="trangTongHop(1)">Thử lại</button></div>'; console.error(e); }
   if (!moi && !THN && Date.now() - TH_T > 10 * 60e3) capNhatNgam();   // dữ liệu nhớ trên máy chủ đã cũ > 10 phút → quét lại ngầm, xem ngay bản cũ
 }
 let TH_T = 0, THN = false;
