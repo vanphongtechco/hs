@@ -365,7 +365,7 @@ function trangThai(x) {   // tự động theo file trong thư mục HĐ + file 
   if (x.ckTram) return 4;
   if (!x.tram && x.hdRa) return 4;   // HĐ không qua Trâm: xuất hóa đơn, thu tiền là xong
   const h = TT && TT.hd && TT.hd[maTT(x.ten)];
-  if (h && h.hdra > 0 && h.ve >= h.hdra + h.vatra - 1000) return 3;
+  if (x.hdRa && h && h.hdra > 0 && h.ve >= h.hdra + h.vatra - 1000) return 3;
   if (x.hdRa) return 2;
   if ((x.ketThuc || []).some(d => /Nghiệm thu|BB bàn giao|Thanh lý/.test(d.loai))) return 1;
   return 0;
@@ -379,15 +379,17 @@ async function moThanhToan(id) {
   const nut = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">${coSua() && !x.ckTram && h ? `<button class="btn sm pri" onclick="upBillTram('${x.id}')">⬆ Up bill Bình CK cho Trâm</button>` : ''}${x.fileHD ? `<button class="btn sm" onclick="dongM();moTep('${x.fileHD.id}')">📄 File hợp đồng</button>` : ''}<button class="btn sm" onclick="dongM();location.hash='#hd/${x.id}'">📁 Thư mục</button><span style="flex:1"></span><button class="btn" onclick="dongM()">Đóng</button></div>`;
   const dau = `<h3 style="margin:0 0 6px">💰 ${esc(x.ten)}</h3><div style="margin-bottom:10px">${bTT(st)}</div>`;
   if (!h) { moM(dau + `<div class="muted">Hợp đồng này chưa có trong file tổng hợp thanh toán.</div>` + nut, 1); return; }
-  const cp = ct.filter(r => r.loai !== 'Bên A trả' && r.loai !== 'Hóa đơn ra'), hd = ct.filter(r => r.loai === 'Hóa đơn ra');
+  const cp = ct.filter(r => r.loai !== 'Bên A trả' && r.loai !== 'Hóa đơn ra' && r.trang !== 'Chưa trả' && typeof r.tt === 'number');
+  let hd = ct.filter(r => r.loai === 'Hóa đơn ra'); const tu = !hd.length;
+  if (tu) hd = ct.filter(r => r.loai === 'Bên A trả' && r.trang === 'Đã trả' && typeof r.tt === 'number').map(r => Object.assign({}, r, { nd: 'TẠM ỨNG (chưa xuất HĐ) – ' + r.nd }));
   const n = Math.max(cp.length, hd.length, 1), o = (r, k) => r ? `${fT(r[k])}` : '';
   const ten = r => r ? `<div class="muted" style="font-size:11px;white-space:normal">${esc(r.nd)}${r.trang === 'Chưa trả' ? ' <span style="color:#b45309">(chưa trả)</span>' : ''}</div>` : '';
   let rows = '';
   for (let i = 0; i < n; i++) { const a = cp[i], b = hd[i]; rows += `<tr><td class="s">${o(a, 'tt')}${ten(a)}</td><td class="s">${o(a, 'vat')}</td><td class="s">${o(b, 'tt')}${ten(b)}</td><td class="s">${o(b, 'vat')}</td><td></td><td></td></tr>`; }
-  const tam = !(h.hdra > 0), tramBo = cp.filter(r => r.nguoi === 'Trâm').reduce((s, r) => s + (+r.tien || 0), 0);
+  const tam = !(h.hdra > 0) || tu, tramBo = cp.filter(r => r.nguoi === 'Trâm').reduce((s, r) => s + (+r.tien || 0), 0);
   moM(dau + `<div style="overflow-x:auto"><table class="tt-t tt-s"><thead><tr><th>Chi phí</th><th>VAT</th><th>Hóa đơn</th><th>VAT</th><th>Lợi nhuận</th><th>Chênh VAT</th></tr></thead><tbody>${rows}
-   <tr class="tong"><td class="s">${fT(h.cp)}</td><td class="s">${fT(h.vatv)}</td><td class="s">${tam ? '<i class="muted">chưa xuất</i>' : fT(h.hdra)}</td><td class="s">${tam ? `<i class="muted">${fT(h.vatra)}*</i>` : fT(h.vatra)}</td><td class="s">${tam ? '<i>' + fT(h.ln) + '*</i>' : fT(h.ln)}</td><td class="s">${tam ? '<i>' + fT(h.chenh) + '*</i>' : fT(h.chenh)}</td></tr></tbody></table></div>
-   ${tam ? `<div class="muted" style="font-size:12px;margin-top:4px">* Chưa xuất hóa đơn: tạm tính theo giá trị HĐ ${fT(h.gt)} đ (trước VAT).</div>` : ''}
+   <tr class="tong"><td class="s">${fT(h.cp)}</td><td class="s">${fT(h.vatv)}</td><td class="s">${!(h.hdra > 0) ? '<i class="muted">chưa xuất</i>' : tam ? '<i>' + fT(h.hdra) + '*</i>' : fT(h.hdra)}</td><td class="s">${tam ? `<i class="muted">${fT(h.vatra)}*</i>` : fT(h.vatra)}</td><td class="s">${tam ? '<i>' + fT(h.ln) + '*</i>' : fT(h.ln)}</td><td class="s">${tam ? '<i>' + fT(h.chenh) + '*</i>' : fT(h.chenh)}</td></tr></tbody></table></div>
+   ${tam ? `<div class="muted" style="font-size:12px;margin-top:4px">* Chưa xuất hóa đơn: ${h.hdra > 0 ? 'cột Hóa đơn ghi tạm bằng tiền khách tạm ứng (đã tách trước thuế / VAT 8%)' : 'tạm tính theo giá trị HĐ ' + fT(h.gt) + ' đ (trước VAT)'}.</div>` : ''}
    <table class="tt-t tt-s" style="margin-top:14px"><thead><tr><th style="text-align:left">Phân chia lợi nhuận</th><th>Bình (5% GTHĐ trước VAT)</th><th>Trâm</th></tr></thead><tbody><tr class="tong"><td style="text-align:left">${tam ? 'Tạm tính' : 'Lợi nhuận ' + fT(h.ln)}</td><td class="s">${fT(h.binh)}</td><td class="s">${fT(h.tram)}</td></tr></tbody></table>
    <table class="tt-t tt-s" style="margin-top:14px"><tbody><tr><td style="text-align:left">Trâm đã chuyển tiền</td><td class="s">${fT(tramBo)}</td></tr>
    <tr class="tong"><td style="text-align:left">Bình phải chuyển Trâm</td><td class="s" style="color:${x.ckTram ? '#166534' : '#c00'}">${fT(h.tram + tramBo)}${x.ckTram ? ` <a href="#" onclick="dongM();moTep('${x.ckTram.id}');return false" style="font-size:12px">✓ đã chuyển – xem bill</a>` : ''}</td></tr></tbody></table>` + nut, 1);
