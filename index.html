@@ -55,6 +55,10 @@ nav.side a:hover{background:#f3f6f9}
 nav.side a.on{background:#fff4ea;color:var(--or)}
 nav.side .sep{height:1px;background:var(--line);margin:10px 6px}
 main{flex:1;padding:20px 24px;min-width:0}
+.drop{margin-top:14px;border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;color:var(--mut);font-size:14px}
+.drop.on{border-color:#2e9e5b;background:#eefaf2;color:#1c7a43}
+#mdlBox label{display:block;margin-top:10px;font-size:13px;color:var(--mut)}
+#mdlBox label .in{display:block;width:100%;margin-top:4px;color:var(--txt)}
 .crumb{display:flex;flex-wrap:wrap;gap:4px;align-items:center;font-size:14px;margin-bottom:14px}
 .crumb a{text-decoration:none;cursor:pointer}
 .crumb a:hover{text-decoration:underline}
@@ -275,7 +279,7 @@ async function moThuMuc(k, id) {
   const khac = d.thuMuc.filter(f => !laNam(f.ten));
   const tieuDe = d.duongDan.length ? d.duongDan[d.duongDan.length - 1].ten : g.ten;
   let h = `<div class="crumb">${crumb}</div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="flex:1">${esc(tieuDe)}</h2>
-   <button class="btn sm" onclick="lamMoi('${k}','${id}')">↻ Làm mới</button>${d.duongDan.length ? `<button class="btn sm" onclick="history.back()">← Quay lại</button>` : ''}</div>
+   <button class="btn sm pri" onclick="chonTaiLen('${k}','${d.id}')">⬆ Tải file lên</button><button class="btn sm" onclick="lamMoi('${k}','${id}')">↻ Làm mới</button>${d.duongDan.length ? `<button class="btn sm" onclick="history.back()">← Quay lại</button>` : ''}</div>
    <div class="muted" style="margin-bottom:6px">${d.thuMuc.length} thư mục · ${d.tep.length} file</div>`;
   if (nam.length) h += '<div class="years">' + nam.map(f => `<div class="yr" onclick="go('${k}/${f.id}')"><b>${esc(f.ten)}</b><span class="muted">Năm</span></div>`).join('') + '</div>';
   if (khac.length || d.tep.length) {
@@ -284,7 +288,51 @@ async function moThuMuc(k, id) {
     h += d.tep.map(dongTep).join('');
     h += '</tbody></table></div>';
   } else if (!nam.length) h += '<div class="card empty">Thư mục trống</div>';
+  h += `<div class="drop" id="drop">Kéo thả file vào đây để lưu vào thư mục này (tự đồng bộ về máy)</div>`;
   $('main').innerHTML = h; window.scrollTo(0, 0);
+  const dz = $('drop'), m = $('main');
+  m.ondragover = e => { e.preventDefault(); dz.classList.add('on'); };
+  m.ondragleave = e => { if (!m.contains(e.relatedTarget)) dz.classList.remove('on'); };
+  m.ondrop = e => { e.preventDefault(); dz.classList.remove('on'); if (e.dataTransfer.files.length) taiLen(k, d.id, [...e.dataTransfer.files]); };
+}
+/* ===== TẢI FILE LÊN (đặt tên theo quy định rồi lưu vào Drive) ===== */
+const LOAI_TEP = [['HD','Hợp đồng'],['HDGTGT','Hóa đơn GTGT'],['CT','Chứng từ chuyển tiền / nộp thuế'],['TK','Tờ khai hải quan'],['BB','Biên bản'],['BG','Báo giá'],['CI','Commercial Invoice'],['PL','Phụ lục / Packing list'],['AWB','Vận đơn'],['TB','Thông báo'],['CO','C/O'],['CQ','C/Q'],['CV','Công văn'],['DN','Đề nghị'],['ANH','Ảnh'],['','Giữ tên gốc']];
+const boDau = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+function chonTaiLen(k, id) { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.onchange = () => i.files.length && taiLen(k, id, [...i.files]); i.click(); }
+function tenTheoQD() {
+  const loai = $('tlLoai').value, f = $('tlTep').dataset.goc, dot = f.lastIndexOf('.'), duoi = dot > 0 ? f.slice(dot) : '';
+  if (!loai) return f;
+  const sach = v => boDau(v.trim()).replace(/[^\w.%-]+/g, '_').replace(/_+/g, '_').replace(/^_|_$/g, '');
+  const nd = sach($('tlND').value), dv = sach($('tlDV').value), [y, mo, dd] = ($('tlNgay').value || '').split('-');
+  return [loai, y || new Date().getFullYear(), dv, nd].filter(Boolean).join('-') + (y ? `-(${dd}.${mo}.${y})` : '') + duoi;
+}
+function hoiTen(f) {
+  return new Promise(ok => {
+    const d = new Date(f.lastModified || Date.now()), iso = d.toISOString().slice(0, 10);
+    moM(`<h3 style="margin-top:0">Tải lên: ${esc(f.name)}</h3><div class="muted" id="tlTep" data-goc="${esc(f.name)}">${(f.size / 1048576).toFixed(2)} MB</div>
+     <label>Loại<select id="tlLoai" class="in">${LOAI_TEP.map(x => `<option value="${x[0]}">${x[0] ? x[0] + ' – ' : ''}${x[1]}</option>`).join('')}</select></label>
+     <label>Đơn vị / số hiệu<input id="tlDV" class="in" placeholder="VD: HQCPNHN-108876938920"></label>
+     <label>Nội dung<input id="tlND" class="in" placeholder="VD: To khai NK den UV"></label>
+     <label>Ngày chứng từ<input id="tlNgay" type="date" class="in" value="${iso}"></label>
+     <label>Tên sẽ lưu<input id="tlTen" class="in"></label>
+     <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" id="tlBo">Bỏ qua</button><button class="btn pri" id="tlOk">Lưu</button></div>`);
+    const capNhat = () => $('tlTen').value = tenTheoQD();
+    ['tlLoai', 'tlDV', 'tlND', 'tlNgay'].forEach(x => $(x).oninput = $(x).onchange = capNhat); capNhat();
+    $('tlBo').onclick = () => { dongM(); ok(null); };
+    $('tlOk').onclick = () => { const t = $('tlTen').value.trim(); dongM(); ok(t || f.name); };
+  });
+}
+const docB64 = f => new Promise((ok, loi) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1] || ''); r.onerror = () => loi(new Error('Không đọc được file')); r.readAsDataURL(f); });
+async function taiLen(k, id, files) {
+  let n = 0;
+  for (const f of files) {
+    if (f.size > 25 * 1048576) { toast(f.name + ': lớn hơn 25 MB – chép thẳng vào thư mục trên máy', 1); continue; }
+    const ten = await hoiTen(f); if (!ten) continue;
+    toast('Đang tải lên ' + ten + '…');
+    try { const r = await api('upload', { id, ten, mime: f.type, b64: await docB64(f) }); n++; toast('Đã lưu: ' + r.ten); }
+    catch (e) { toast(f.name + ': ' + e.message, 1); }
+  }
+  if (n) { TH = null; lamMoi(k, id); }
 }
 /* ===== TỔNG HỢP HỢP ĐỒNG ===== */
 let TH = null, THL = { nam: '', tt: '', q: '' };   // tt, q: không còn ô lọc, luôn rỗng
