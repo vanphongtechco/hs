@@ -455,7 +455,7 @@ async function docChu(f) {   // đọc chữ trong file Word (.docx) / PDF có c
 async function quyDinhTL(dsHD) {   // hợp đồng có quy định thanh lý không: true / false / null (không đọc được)
   const ds = dsHD.slice().sort((a, b) => (/\.docx$/i.test(b.ten) ? 1 : 0) - (/\.docx$/i.test(a.ten) ? 1 : 0)).slice(0, 3);
   let doc = false;
-  for (const f of ds) { if (doc && /\.pdf$/i.test(f.ten)) break; const t = await docChu(f); if (t.length > 200) { doc = true; if (/thanh\s*l[ýy]/i.test(t.replace(/m[ặa]c\s*nhi[êe]n\s*(được\s*|duoc\s*)?thanh\s*l[ýy]/gi, ''))) return true;   // "mặc nhiên được thanh lý" = tự thanh lý, không cần biên bản } }
+  for (const f of ds) { if (doc && /\.pdf$/i.test(f.ten)) break; const t = await docChu(f); if (t.length > 200) { doc = true; if (/thanh\s*l[ýy]/i.test(t.replace(/m[ặa]c\s*nhi[êe]n\s*(được\s*|duoc\s*)?thanh\s*l[ýy]/gi, ''))) return true; /* "mặc nhiên được thanh lý" = tự thanh lý, không cần biên bản */ } }
   return doc ? false : null;
 }
 async function layDS(id) {
