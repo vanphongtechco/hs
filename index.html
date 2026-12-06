@@ -471,25 +471,32 @@ async function napHoSo(id) {
     const bo = f => !/can xoa|\.tmp$|^~/i.test(boDau(f.ten));
     const R = d.tep.filter(bo), V = v.tep.filter(bo), ten = f => boDau(f.ten).toLowerCase();
     const nk = V.some(f => /^(tk|awb|vd|ci|co)-/.test(ten(f)));
-    const ky = f => /\.(pdf|jpe?g|png)$/i.test(f.ten) && !/ban_nhap/.test(ten(f));
+    /* mức pháp lý của 1 file: 3 = ký, đóng dấu (PDF/ảnh); 2 = chỉ ký, chưa đóng dấu (tên có "chi_ky" / "chua_dong_dau"); 1 = bản mềm (Word, Excel…) */
+    const muc = f => { const t = ten(f); if (!/\.(pdf|jpe?g|png)$/i.test(f.ten) || /ban_nhap/.test(t)) return 1; return /chi_ky|chua_dong_dau|khong_dau/.test(t) ? 2 : 3; };
+    /* các bản của cùng 1 văn bản (Word, bản ký, bản scan gốc, -v2…) có chung "khóa"; chỉ đưa lên bản có giá trị pháp lý cao nhất */
+    const khoa = f => ten(f).replace(/\.[a-z0-9]+$/, '').replace(/-v\d+$/, '').replace(/-?\(\d{1,2}\.\d{1,2}\.\d{4}\)/g, '').replace(/\s*\([^)]*\)\s*$/, '').replace(/-v\d+$/, '').replace(/[-_\s]+$/, '').replace(/_(ban_ky|ky_dong_dau|scan|ban_goc|ban_chinh|ban_nhap|chi_ky|chua_dong_dau)(_.*)?$/, '').trim();
+    const chon = ds => { const g = {}; if (ds.some(f => muc(f) > 1)) ds = ds.filter(f => !/ban_nhap/.test(ten(f))); ds.forEach(f => { const k = khoa(f), a = g[k]; if (!a || muc(f) > muc(a) || (muc(f) === muc(a) && ((/ban_goc/.test(ten(f)) && !/ban_goc/.test(ten(a))) || (/ban_goc/.test(ten(f)) === /ban_goc/.test(ten(a)) && (f.sua || 0) > (a.sua || 0))))) g[k] = f; }); return Object.values(g); };
     const ex = f => (f.ten.match(/\.(\w+)$/) || ['', ''])[1].toUpperCase();
     const hdBan = R.filter(f => /^hd-/.test(ten(f))), tl = await quyDinhTL(hdBan);
     if (!o()) return;
-    let nhom = '', h = `<h3 style="margin:0 0 6px">📋 Danh mục hồ sơ</h3><div class="muted" style="font-size:12px;margin-bottom:6px">Tự nhận theo tên file trong thư mục hợp đồng${dv ? ' và thư mục Đầu vào' : ''}. Bấm tên file để xem. <b style="color:#166534">✓ Có</b> = có bản ký / bản chính (PDF, ảnh); <b style="color:#b45309">✎ Bản mềm</b> = mới có Word/Excel, chưa có bản ký đóng dấu; <b style="color:#c00">✗ Chưa có</b>.</div><table class="tt-t"><tbody>`;
-    let dem = [0, 0, 0];
+    const GHI = { 2: '<span style="color:#b45309;font-size:11px">(chỉ ký, chưa đóng dấu)</span>', 1: '<span style="color:#b45309;font-size:11px">(bản mềm – chưa có bản ký, đóng dấu)</span>' };
+    let nhom = '', h = `<h3 style="margin:0 0 6px">📋 Danh mục hồ sơ</h3><div class="muted" style="font-size:12px;margin-bottom:6px">Tự nhận theo tên file trong thư mục hợp đồng${dv ? ' và thư mục Đầu vào' : ''}; mỗi văn bản chỉ hiện bản có giá trị cao nhất: <b>ký, đóng dấu</b> → <b>chỉ ký</b> → <b>bản mềm (Word)</b>. Bấm tên file để xem. Văn bản chỉ ký mà chưa đóng dấu: thêm "_chi_ky" vào tên file.</div><table class="tt-t"><tbody>`;
+    let dem = [0, 0, 0, 0];
     HS_MUC.forEach(([g, nm, noi, mau, kb]) => {
       if ((kb === 'chiNK' || kb === 'chiNK1') && !nk) return;
       if (noi === 'v' && !dv && g !== 'Bán hàng (với khách)') return;
-      const ds = (noi === 'r' ? R : V).filter(f => typeof mau === 'function' ? mau(ten(f)) : mau.test(ten(f)));
-      const coKy = ds.some(ky), coMem = ds.length && !coKy, tuyChon = kb === 1 || kb === 'chiNK1' || (kb === 'nk' && nk) || (kb === 'tl' && tl === false);
+      const ds = chon((noi === 'r' ? R : V).filter(f => typeof mau === 'function' ? mau(ten(f)) : mau.test(ten(f)))).sort((a, b) => muc(b) - muc(a) || a.ten.localeCompare(b.ten, 'vi', { numeric: true }));
+      const m = ds.length ? Math.max(...ds.map(muc)) : 0, tuyChon = kb === 1 || kb === 'chiNK1' || (kb === 'nk' && nk) || (kb === 'tl' && tl === false);
       const ghiTL = kb === 'tl' && !ds.length ? `<div class="muted" style="font-size:11px">${tl === true ? 'hợp đồng có quy định thanh lý' : tl === false ? 'hợp đồng không quy định thanh lý' : 'chưa đọc được hợp đồng để kiểm tra (file scan / .doc)'}</div>` : '';
-      const tt = coKy ? '<span style="color:#166534;font-weight:700;white-space:nowrap">✓ Có</span>' : coMem ? '<span style="color:#b45309;font-weight:700;white-space:nowrap">✎ Bản mềm</span><div class="muted" style="font-size:11px">chưa có bản ký, đóng dấu</div>' : tuyChon ? '<span class="muted" style="white-space:nowrap">– Không bắt buộc</span>' : '<span style="color:#c00;font-weight:700;white-space:nowrap">✗ Chưa có</span>';
-      const tt2 = tt + ghiTL;
-      if (coKy) dem[0]++; else if (coMem) dem[1]++; else if (!tuyChon) dem[2]++;
+      const tt = m === 3 ? '<span style="color:#166534;font-weight:700;white-space:nowrap">✓ Có</span><div class="muted" style="font-size:11px">ký, đóng dấu</div>'
+        : m === 2 ? '<span style="color:#b45309;font-weight:700;white-space:nowrap">✓ Chỉ ký</span><div class="muted" style="font-size:11px">chưa đóng dấu</div>'
+        : m === 1 ? '<span style="color:#b45309;font-weight:700;white-space:nowrap">✎ Bản mềm</span><div class="muted" style="font-size:11px">chưa có bản ký, đóng dấu</div>'
+        : tuyChon ? '<span class="muted" style="white-space:nowrap">– Không bắt buộc</span>' : '<span style="color:#c00;font-weight:700;white-space:nowrap">✗ Chưa có</span>';
+      if (m === 3) dem[0]++; else if (m === 2) dem[1]++; else if (m === 1) dem[2]++; else if (!tuyChon) dem[3]++;
       if (g !== nhom) { nhom = g; h += `<tr><td colspan="3" style="background:#eef3fa;font-weight:700;color:var(--navy)">${esc(g)}</td></tr>`; }
-      h += `<tr><td style="width:34%">${esc(nm)}</td><td style="width:16%">${tt2}</td><td>${ds.map(f => `<div><a href="#" onclick="dongM();moTep('${f.id}');return false" style="font-size:12.5px;word-break:break-word">${ky(f) ? '📄' : '📝'} ${esc(f.ten)}</a> <span class="muted" style="font-size:11px">${ex(f)}</span></div>`).join('') || '<span class="muted">—</span>'}</td></tr>`;
+      h += `<tr><td style="width:34%">${esc(nm)}</td><td style="width:16%">${tt + ghiTL}</td><td>${ds.map(f => `<div><a href="#" onclick="dongM();moTep('${f.id}');return false" style="font-size:12.5px;word-break:break-word">${muc(f) > 1 ? '📄' : '📝'} ${esc(f.ten)}</a> <span class="muted" style="font-size:11px">${ex(f)}</span> ${GHI[muc(f)] || ''}</div>`).join('') || '<span class="muted">—</span>'}</td></tr>`;
     });
-    h += `</tbody></table><div style="margin-top:6px;font-size:13px"><b style="color:#166534">${dem[0]} có</b> · <b style="color:#b45309">${dem[1]} bản mềm</b> · <b style="color:#c00">${dem[2]} chưa có</b></div>`;
+    h += `</tbody></table><div style="margin-top:6px;font-size:13px"><b style="color:#166534">${dem[0]} ký, đóng dấu</b> · <b style="color:#b45309">${dem[1]} chỉ ký</b> · <b style="color:#b45309">${dem[2]} bản mềm</b> · <b style="color:#c00">${dem[3]} chưa có</b></div>`;
     o().innerHTML = h;
   } catch (e) { if (o()) o().innerHTML = '<div class="muted">⚠️ Không đọc được danh mục hồ sơ: ' + esc(e.message) + '</div>'; }
 }
