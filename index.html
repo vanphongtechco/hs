@@ -494,6 +494,7 @@ async function napHoSo(id) {
       if (noi === 'v' && !dv && g !== 'Bán hàng (với khách)') return;
       const ds = chon((noi === 'r' ? R : V).filter(f => typeof mau === 'function' ? mau(ten(f)) : mau.test(ten(f)))).sort((a, b) => muc(b) - muc(a) || a.ten.localeCompare(b.ten, 'vi', { numeric: true }));
       const m = ds.length ? Math.max(...ds.map(muc)) : 0, tuyChon = kb === 1 || kb === 'chiNK1' || (kb === 'nk' && nk) || (kb === 'tl' && tl === false);
+      const ghiNK = kb === 'nk' && nk && !ds.length ? '<div class="muted" style="font-size:11px">hàng nhập khẩu: nhà cung cấp nước ngoài không xuất hóa đơn GTGT – thay bằng Commercial Invoice + tờ khai (mục Nhập khẩu)</div>' : '';
       const ghiTL = kb === 'tl' && !ds.length ? `<div class="muted" style="font-size:11px">${tl === true ? 'hợp đồng có quy định thanh lý' : tl === false ? 'hợp đồng không quy định thanh lý' : 'chưa đọc được hợp đồng để kiểm tra (file scan / .doc)'}</div>` : '';
       const tt = m === 3 ? '<span style="color:#166534;font-weight:700;white-space:nowrap">✓ Có</span><div class="muted" style="font-size:11px">ký, đóng dấu</div>'
         : m === 2 ? '<span style="color:#b45309;font-weight:700;white-space:nowrap">✓ Chỉ ký</span><div class="muted" style="font-size:11px">chưa đóng dấu</div>'
@@ -501,7 +502,7 @@ async function napHoSo(id) {
         : tuyChon ? '<span class="muted" style="white-space:nowrap">– Không bắt buộc</span>' : '<span style="color:#c00;font-weight:700;white-space:nowrap">✗ Chưa có</span>';
       if (m === 3) dem[0]++; else if (m === 2) dem[1]++; else if (m === 1) dem[2]++; else if (!tuyChon) dem[3]++;
       if (g !== nhom) { nhom = g; h += `<tr><td colspan="3" style="background:#eef3fa;font-weight:700;color:var(--navy)">${esc(g)}</td></tr>`; }
-      h += `<tr><td style="width:34%">${esc(nm)}</td><td style="width:16%">${tt + ghiTL}</td><td>${ds.map(f => `<div><a href="#" onclick="dongM();moTep('${f.id}');return false" style="font-size:12.5px;word-break:break-word">${muc(f) > 1 ? '📄' : '📝'} ${esc(f.ten)}</a> <span class="muted" style="font-size:11px">${ex(f)}</span> ${GHI[muc(f)] || ''}</div>`).join('') || '<span class="muted">—</span>'}</td></tr>`;
+      h += `<tr><td style="width:34%">${esc(nm)}</td><td style="width:16%">${tt + ghiTL + ghiNK}</td><td>${ds.map(f => `<div><a href="#" onclick="dongM();moTep('${f.id}');return false" style="font-size:12.5px;word-break:break-word">${muc(f) > 1 ? '📄' : '📝'} ${esc(f.ten)}</a> <span class="muted" style="font-size:11px">${ex(f)}</span> ${GHI[muc(f)] || ''}</div>`).join('') || '<span class="muted">—</span>'}</td></tr>`;
     });
     h += `</tbody></table><div style="margin-top:6px;font-size:13px"><b style="color:#166534">${dem[0]} ký, đóng dấu</b> · <b style="color:#b45309">${dem[1]} chỉ ký</b> · <b style="color:#b45309">${dem[2]} bản mềm</b> · <b style="color:#c00">${dem[3]} chưa có</b></div>`;
     o().innerHTML = h;
