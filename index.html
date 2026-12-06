@@ -399,7 +399,8 @@ async function moThanhToan(id) {
   const nut = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">${coSua() && !x.ckTram && h ? `<button class="btn sm pri" onclick="upBillTram('${x.id}')">⬆ Up bill CK cho Trâm</button>` : ''}${x.fileHD ? `<button class="btn sm" onclick="dongM();moTep('${x.fileHD.id}')">📄 File hợp đồng</button>` : ''}<button class="btn sm" onclick="dongM();location.hash='#hd/${x.id}'">📁 Thư mục</button><span style="flex:1"></span><button class="btn" onclick="dongM()">Đóng</button></div>`;
   const gt0 = (TT.hd[ma] || {}).gt;
   const dau = `<h3 style="margin:0 0 6px">💰 ${esc(x.ten)}${gt0 ? ` <span style="font-weight:500;font-size:14px;color:#1d4ed8;white-space:nowrap">· GTHĐ ${fT(gt0)} đ <span class="muted" style="font-size:12px">(trước VAT)</span></span>` : ''}</h3><div style="margin-bottom:10px">${bTT(st)}</div>`;
-  if (!h) { moM(dau + `<div class="muted">Hợp đồng này chưa có trong file tổng hợp thanh toán.</div>` + nut, 1); return; }
+  const dm = `<div id="hsDM" style="margin-top:18px"><div class="loading">Đang kiểm tra hồ sơ…</div></div>`;
+  if (!h) { moM(dau + `<div class="muted">Hợp đồng này chưa có trong file tổng hợp thanh toán.</div>` + dm + nut, 1); napHoSo(x.id); return; }
   const cp = ct.filter(r => r.loai !== 'Bên A trả' && r.loai !== 'Hóa đơn ra' && r.loai !== 'Trâm góp' && r.trang !== 'Chưa trả' && typeof r.tt === 'number');
   let hd = ct.filter(r => r.loai === 'Hóa đơn ra'); const tu = !hd.length;
   if (tu) hd = ct.filter(r => r.loai === 'Bên A trả' && r.trang === 'Đã trả' && typeof r.tt === 'number').map(r => Object.assign({}, r, { nd: 'TẠM ỨNG (chưa xuất HĐ) – ' + r.nd }));
@@ -413,7 +414,61 @@ async function moThanhToan(id) {
    ${tam ? `<div class="muted" style="font-size:12px;margin-top:4px">* Chưa xuất hóa đơn: ${h.hdra > 0 ? 'cột Hóa đơn ghi tạm bằng tiền khách tạm ứng (đã tách trước thuế / VAT 8%)' : 'khách chưa trả tiền nên chưa có doanh thu, chưa tính lợi nhuận và chưa chia'}.</div>` : ''}
    <table class="tt-t tt-s" style="margin-top:14px"><thead><tr><th style="text-align:left">Phân chia lợi nhuận</th><th>Vân Phong (5% GTHĐ trước VAT)</th><th>Trâm</th></tr></thead><tbody><tr class="tong"><td style="text-align:left">${tam ? 'Tạm tính' : 'Lợi nhuận ' + fT(h.ln)}</td><td class="s">${h.hdra > 0 ? fT(h.binh) : '<i class="muted">chưa chia</i>'}</td><td class="s">${h.hdra > 0 ? fT(h.tram) : '<i class="muted">chưa chia</i>'}</td></tr></tbody></table>
    <table class="tt-t tt-s" style="margin-top:14px"><tbody><tr><td style="text-align:left">Trâm cho Vân Phong mượn (hoàn trả Trâm)</td><td class="s">${fT(tramBo)}</td></tr>
-   <tr class="tong"><td style="text-align:left">Vân Phong phải chuyển Trâm</td><td class="s" style="color:${x.ckTram ? '#166534' : '#c00'}">${fT((h.hdra > 0 ? h.tram : 0) + tramBo)}${!(h.hdra > 0) ? `<div class="muted" style="font-size:11px;font-weight:400">chưa thu tiền: chỉ hoàn tiền Trâm cho mượn</div>` : ''}${x.ckTram ? ` <a href="#" onclick="dongM();moTep('${x.ckTram.id}');return false" style="font-size:12px">✓ đã chuyển – xem bill</a>` : ''}</td></tr></tbody></table>` + nut, 1);
+   <tr class="tong"><td style="text-align:left">Vân Phong phải chuyển Trâm</td><td class="s" style="color:${x.ckTram ? '#166534' : '#c00'}">${fT((h.hdra > 0 ? h.tram : 0) + tramBo)}${!(h.hdra > 0) ? `<div class="muted" style="font-size:11px;font-weight:400">chưa thu tiền: chỉ hoàn tiền Trâm cho mượn</div>` : ''}${x.ckTram ? ` <a href="#" onclick="dongM();moTep('${x.ckTram.id}');return false" style="font-size:12px">✓ đã chuyển – xem bill</a>` : ''}</td></tr></tbody></table>` + dm + nut, 1);
+  napHoSo(x.id);
+}
+/* ===== DANH MỤC HỒ SƠ của 1 hợp đồng: tự nhận theo tên file (quy ước đặt tên) trong thư mục HĐ và thư mục "Đầu vào" ===== */
+const HS_MUC = [   // [nhóm, tên tài liệu, nơi (r = thư mục HĐ, v = Đầu vào), mẫu tên, không bắt buộc]
+  ['Bán hàng (với khách)', 'Yêu cầu báo giá / thông báo của khách', 'r', /^(ycbg|tb)-/, 1],
+  ['Bán hàng (với khách)', 'Báo giá gửi khách', 'r', /^bg-/],
+  ['Bán hàng (với khách)', 'Thương thảo hợp đồng', 'r', /tthd|thuong_thao/],
+  ['Bán hàng (với khách)', 'Hợp đồng', 'r', /^hd-/],
+  ['Bán hàng (với khách)', 'Đề nghị tạm ứng / thanh toán gửi khách', 'r', /^dn-.*(tam_ung|thanh_toan)/, 1],
+  ['Bán hàng (với khách)', 'Chứng từ khách tạm ứng / thanh toán', 'r', t => /^ct-/.test(t) && !/tram/.test(t)],
+  ['Bán hàng (với khách)', 'Biên bản bàn giao / giao nhận', 'r', /^bb-|bbgn|bbbg|ban_giao|giao_nhan/],
+  ['Bán hàng (với khách)', 'Biên bản nghiệm thu', 'r', /bbnt|nghiem_thu|bbbg_?nt|(^|_)nt(_|-|$)/],
+  ['Bán hàng (với khách)', 'Thanh lý hợp đồng', 'r', /bbtl|thanh_ly|(^|_)tl(_|-|$)/],
+  ['Bán hàng (với khách)', 'Hóa đơn GTGT bán ra', 'r', /^hdgtgt-\d{4}-vp/],
+  ['Mua hàng (đầu vào)', 'Báo giá / hóa đơn chiếu lệ của nhà cung cấp', 'v', /^(bg|pi)-/, 1],
+  ['Mua hàng (đầu vào)', 'Hợp đồng mua', 'v', /^hd-/],
+  ['Mua hàng (đầu vào)', 'Chứng từ trả nhà cung cấp', 'v', t => /^ct-/.test(t) && !/thue|nsnn|tram/.test(t)],
+  ['Mua hàng (đầu vào)', 'Hóa đơn GTGT đầu vào', 'v', /^hdgtgt-/, 'nk'],
+  ['Nhập khẩu', 'Commercial Invoice, Packing List', 'v', t => /^(ci|inv|pl)-/.test(t) && !/phu_luc/.test(t), 'chiNK'],
+  ['Nhập khẩu', 'Vận đơn', 'v', /^(awb|vd)-|hbl/, 'chiNK'],
+  ['Nhập khẩu', 'Tờ khai hải quan đã thông quan', 'v', /^tk-.*thong_quan/, 'chiNK'],
+  ['Nhập khẩu', 'Nộp thuế nhập khẩu / VAT hàng nhập khẩu', 'v', /^ct-.*(thue|nsnn)/, 'chiNK'],
+  ['Nhập khẩu', 'C/O, C/Q', 'v', /^(co|cq)-/, 'chiNK1'],
+];
+async function layDS(id) {
+  const key = 'hd/' + id; if (ST.cache[key]) return ST.cache[key];
+  const d = await api('list', { k: 'hd', id }); ST.cache[key] = d; return d;
+}
+async function napHoSo(id) {
+  const o = () => document.getElementById('hsDM');
+  try {
+    const d = await layDS(id), dv = d.thuMuc.find(f => /^d[aầ]u\s*v[aà]o$/i.test(boDau(f.ten).trim()) || /đầu vào/i.test(f.ten));
+    const v = dv ? await layDS(dv.id) : { tep: [] };
+    if (!o()) return;
+    const bo = f => !/can xoa|\.tmp$|^~/i.test(boDau(f.ten));
+    const R = d.tep.filter(bo), V = v.tep.filter(bo), ten = f => boDau(f.ten).toLowerCase();
+    const nk = V.some(f => /^(tk|awb|vd|ci|co)-/.test(ten(f)));
+    const ky = f => /\.(pdf|jpe?g|png)$/i.test(f.ten) && !/ban_nhap/.test(ten(f));
+    const ex = f => (f.ten.match(/\.(\w+)$/) || ['', ''])[1].toUpperCase();
+    let nhom = '', h = `<h3 style="margin:0 0 6px">📋 Danh mục hồ sơ</h3><div class="muted" style="font-size:12px;margin-bottom:6px">Tự nhận theo tên file trong thư mục hợp đồng${dv ? ' và thư mục Đầu vào' : ''}. Bấm tên file để xem. <b style="color:#166534">✓ Có</b> = có bản ký / bản chính (PDF, ảnh); <b style="color:#b45309">✎ Bản mềm</b> = mới có Word/Excel, chưa có bản ký đóng dấu; <b style="color:#c00">✗ Chưa có</b>.</div><table class="tt-t"><tbody>`;
+    let dem = [0, 0, 0];
+    HS_MUC.forEach(([g, nm, noi, mau, kb]) => {
+      if ((kb === 'chiNK' || kb === 'chiNK1') && !nk) return;
+      if (noi === 'v' && !dv && g !== 'Bán hàng (với khách)') return;
+      const ds = (noi === 'r' ? R : V).filter(f => typeof mau === 'function' ? mau(ten(f)) : mau.test(ten(f)));
+      const coKy = ds.some(ky), coMem = ds.length && !coKy, tuyChon = kb === 1 || kb === 'chiNK1' || (kb === 'nk' && nk);
+      const tt = coKy ? '<span style="color:#166534;font-weight:700;white-space:nowrap">✓ Có</span>' : coMem ? '<span style="color:#b45309;font-weight:700;white-space:nowrap">✎ Bản mềm</span><div class="muted" style="font-size:11px">chưa có bản ký, đóng dấu</div>' : tuyChon ? '<span class="muted" style="white-space:nowrap">– Không bắt buộc</span>' : '<span style="color:#c00;font-weight:700;white-space:nowrap">✗ Chưa có</span>';
+      if (coKy) dem[0]++; else if (coMem) dem[1]++; else if (!tuyChon) dem[2]++;
+      if (g !== nhom) { nhom = g; h += `<tr><td colspan="3" style="background:#eef3fa;font-weight:700;color:var(--navy)">${esc(g)}</td></tr>`; }
+      h += `<tr><td style="width:34%">${esc(nm)}</td><td style="width:16%">${tt}</td><td>${ds.map(f => `<div><a href="#" onclick="dongM();moTep('${f.id}');return false" style="font-size:12.5px;word-break:break-word">${ky(f) ? '📄' : '📝'} ${esc(f.ten)}</a> <span class="muted" style="font-size:11px">${ex(f)}</span></div>`).join('') || '<span class="muted">—</span>'}</td></tr>`;
+    });
+    h += `</tbody></table><div style="margin-top:6px;font-size:13px"><b style="color:#166534">${dem[0]} có</b> · <b style="color:#b45309">${dem[1]} bản mềm</b> · <b style="color:#c00">${dem[2]} chưa có</b></div>`;
+    o().innerHTML = h;
+  } catch (e) { if (o()) o().innerHTML = '<div class="muted">⚠️ Không đọc được danh mục hồ sơ: ' + esc(e.message) + '</div>'; }
 }
 async function upBillTram(id) {
   const x = (TH || []).find(r => r.id === id); if (!x) return;
