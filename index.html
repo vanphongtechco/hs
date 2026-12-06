@@ -101,7 +101,11 @@ td.sz,td.dt{white-space:nowrap;color:var(--mut);font-size:13px}
 .tt-t th,.tt-t td{border-bottom:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
 .tt-t td.s{text-align:right;white-space:nowrap}
 .tt-t tr.cho td{color:#b45309}
-#viewer{position:fixed;inset:0;z-index:60;background:rgba(10,20,35,.85);display:flex;flex-direction:column}
+#viewer{position:fixed;inset:0;z-index:60;background:rgba(10,20,35,.85);display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:contain}
+#viewer .bar{position:sticky;top:0;z-index:3;flex:none;background:rgba(10,20,35,.97);padding-top:max(10px,env(safe-area-inset-top))!important}
+#vwDong2{position:fixed;right:14px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:70;border-radius:24px;padding:10px 16px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+body.xem{overflow:hidden}
+#viewer .body{overflow:hidden}
 #viewer .bar{display:flex;align-items:center;gap:10px;padding:10px 16px;color:#fff}
 #viewer .bar b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #viewer .body{flex:1;display:flex;align-items:center;justify-content:center;padding:0 16px 16px;min-height:0}
@@ -192,7 +196,7 @@ td.sz,td.dt{white-space:nowrap;color:var(--mut);font-size:13px}
 </section>
 
 <div id="mdl" class="hide" onclick="if(event.target===this)dongM()"><div class="box" id="mdlBox"></div></div>
-<div id="viewer" class="hide"><div class="bar"><b id="vwTen"></b><button class="btn sm" id="vwTai">⬇ Tải về</button><button class="btn sm" onclick="dongXem()">✕ Đóng</button></div><div class="body" id="vwBody"></div></div>
+<div id="viewer" class="hide"><div class="bar"><b id="vwTen"></b><button class="btn sm" id="vwTai">⬇ Tải về</button><button class="btn sm" onclick="dongXem()">✕ Đóng</button></div><div class="body" id="vwBody"></div><button class="btn pri" id="vwDong2" onclick="dongXem()" title="Đóng file">✕ Đóng</button></div>
 <div id="toast" class="hide"></div>
 
 <script>
@@ -582,15 +586,15 @@ async function moTep(id) {
   const f = await layTep(id); if (!f) return;
   VW = f; $('vwTen').textContent = f.ten;
   if (/\.docx$/i.test(f.ten) || /wordprocessingml/.test(f.mime)) {   // Word: hiển thị ngay trên web
-    $('vwBody').innerHTML = '<div class="loading">Đang mở file Word…</div>'; $('viewer').classList.remove('hide');
+    $('vwBody').innerHTML = '<div class="loading">Đang mở file Word…</div>'; ($('viewer').classList.remove('hide'),document.body.classList.add('xem'));
     try { await napMammoth(); const ab = await (await fetch(f.url)).arrayBuffer(); const r = await mammoth.convertToHtml({ arrayBuffer: ab });
       $('vwBody').innerHTML = '<div style="background:#fff;color:#111;max-width:860px;margin:0 auto;padding:40px 48px;height:100%;overflow:auto;font:15px/1.55 \'Times New Roman\',serif;-webkit-overflow-scrolling:touch" class="docx">' + r.value + '</div>'; }
     catch (e) { $('vwBody').innerHTML = '<div class="empty">⚠️ ' + esc(e.message) + ' – bấm ⬇ để tải về.</div>'; }
     $('vwTai').onclick = () => luuVe(f); return;
   }
-  if (/\.doc$/i.test(f.ten)) { $('vwBody').innerHTML = '<div class="empty" style="background:#fff">File Word cũ (.doc) không xem trực tiếp được – bấm ⬇ để tải về.</div>'; $('vwTai').onclick = () => luuVe(f); $('viewer').classList.remove('hide'); return; }
+  if (/\.doc$/i.test(f.ten)) { $('vwBody').innerHTML = '<div class="empty" style="background:#fff">File Word cũ (.doc) không xem trực tiếp được – bấm ⬇ để tải về.</div>'; $('vwTai').onclick = () => luuVe(f); ($('viewer').classList.remove('hide'),document.body.classList.add('xem')); return; }
   if (/pdf/.test(f.mime) && laDT()) {   // điện thoại không hiện PDF trong khung → vẽ từng trang
-    $('vwBody').innerHTML = '<div class="pdfv" id="pdfv"><div class="loading" style="color:#fff">Đang mở PDF…</div></div>'; $('vwTai').onclick = () => luuVe(f); $('viewer').classList.remove('hide');
+    $('vwBody').innerHTML = '<div class="pdfv" id="pdfv"><div class="loading" style="color:#fff">Đang mở PDF…</div></div>'; $('vwTai').onclick = () => luuVe(f); ($('viewer').classList.remove('hide'),document.body.classList.add('xem'));
     try { await napPdf(); const doc = await pdfjsLib.getDocument(f.url).promise, box = $('pdfv'); box.innerHTML = '';
       const w = box.clientWidth - 16, dpr = Math.min(window.devicePixelRatio || 1, 2);
       for (let i = 1; i <= doc.numPages; i++) { if (VW !== f) return; const pg = await doc.getPage(i), v0 = pg.getViewport({ scale: 1 }), vp = pg.getViewport({ scale: w / v0.width * dpr });
@@ -601,9 +605,9 @@ async function moTep(id) {
   }
   $('vwBody').innerHTML = /image/.test(f.mime) ? `<img src="${f.url}" alt="">` : `<iframe src="${f.url}"></iframe>`;
   $('vwTai').onclick = () => luuVe(f);
-  $('viewer').classList.remove('hide');
+  ($('viewer').classList.remove('hide'),document.body.classList.add('xem'));
 }
-function dongXem() { $('viewer').classList.add('hide'); $('vwBody').innerHTML = ''; if (VW) { setTimeout(() => URL.revokeObjectURL(VW.url), 1000); VW = null; } }
+function dongXem() { document.body.classList.remove('xem'); $('viewer').classList.add('hide'); $('vwBody').innerHTML = ''; if (VW) { setTimeout(() => URL.revokeObjectURL(VW.url), 1000); VW = null; } }
 async function taiTep(id) { const f = await layTep(id, true); if (f) { luuVe(f); setTimeout(() => URL.revokeObjectURL(f.url), 60000); } }
 function luuVe(f) { const a = document.createElement('a'); a.href = f.url; a.download = f.ten; document.body.appendChild(a); a.click(); a.remove(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') { dongXem(); dongM(); } });
