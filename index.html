@@ -541,7 +541,7 @@ async function capNhatNgam() {
   catch (e) {} finally { THN = false; const n2 = document.getElementById('thNgam'); if (n2) n2.style.display = 'none'; }
 }
 function veTongHop() {
-  const ds = (TH || []).filter(x => !/can xoa/i.test(boDau(x.ten))),   // thư mục HĐ đã đánh dấu (can xoa) không tính namS = [...new Set(ds.map(x => x.nam))].sort().reverse();
+  const ds = (TH || []).filter(x => !/can xoa/i.test(boDau(x.ten))) /* thư mục HĐ đã đánh dấu (can xoa) không tính */, namS = [...new Set(ds.map(x => x.nam))].sort().reverse();
   const loc = ds.filter(x => (!THL.nam || x.nam === THL.nam) && (!THL.tt || (THL.tt === 'xong') === !!x.hdRa) && (!THL.q || x.ten.toLowerCase().includes(THL.q.toLowerCase())))
     .sort((a, b) => { const k = x => x.ngayKy ? x.ngayKy.split('/').reverse().join('') : '9' + x.nam; return k(a).localeCompare(k(b)) || a.ten.localeCompare(b.ten, 'vi', { numeric: true }); });   // theo ngày ký, HĐ chưa có ngày ký xếp cuối
   const pv = ds.filter(x => !THL.nam || x.nam === THL.nam), xong = pv.filter(x => trangThai(x) === 4).length;
