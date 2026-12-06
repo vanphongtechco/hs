@@ -424,7 +424,7 @@ async function moThanhToan(id) {
 /* ===== DANH MỤC HỒ SƠ của 1 hợp đồng: tự nhận theo tên file (quy ước đặt tên) trong thư mục HĐ và thư mục "Đầu vào" ===== */
 const HS_MUC = [   // [nhóm, tên tài liệu, nơi (r = thư mục HĐ, v = Đầu vào), mẫu tên, không bắt buộc]
   ['Bán hàng (với khách)', 'Yêu cầu báo giá / thông báo của khách', 'r', /^(ycbg|tb)-/, 1],
-  ['Bán hàng (với khách)', 'Báo giá gửi khách', 'r', /^bg-/],
+  ['Bán hàng (với khách)', 'Báo giá gửi khách', 'r', /^bg-/, 1],
   ['Bán hàng (với khách)', 'Thương thảo hợp đồng', 'r', /tthd|thuong_thao/, 1],
   ['Bán hàng (với khách)', 'Hợp đồng', 'r', /^hd-/],
   ['Bán hàng (với khách)', 'Đề nghị tạm ứng / thanh toán gửi khách', 'r', /^dn-.*(tam_ung|thanh_toan)/, 1],
