@@ -427,7 +427,7 @@ const HS_MUC = [   // [nhóm, tên tài liệu, nơi (r = thư mục HĐ, v = Đ
   ['Bán hàng (với khách)', 'Chứng từ khách tạm ứng / thanh toán', 'r', t => /^ct-/.test(t) && !/tram/.test(t)],
   ['Bán hàng (với khách)', 'Biên bản bàn giao / giao nhận', 'r', /^bb-|bbgn|bbbg|ban_giao|giao_nhan/],
   ['Bán hàng (với khách)', 'Biên bản nghiệm thu', 'r', /bbnt|nghiem_thu|bbbg_?nt|(^|_)nt(_|-|$)/],
-  ['Bán hàng (với khách)', 'Thanh lý hợp đồng', 'r', /bbtl|thanh_ly|(^|_)tl(_|-|$)/],
+  ['Bán hàng (với khách)', 'Thanh lý hợp đồng', 'r', /bbtl|thanh_ly|(^|_)tl(_|-|$)/, 'tl'],   // bắt buộc chỉ khi hợp đồng có quy định thanh lý
   ['Bán hàng (với khách)', 'Hóa đơn GTGT bán ra', 'r', /^hdgtgt-\d{4}-vp/],
   ['Mua hàng (đầu vào)', 'Báo giá / hóa đơn chiếu lệ của nhà cung cấp', 'v', /^(bg|pi)-/, 1],
   ['Mua hàng (đầu vào)', 'Hợp đồng mua', 'v', /^hd-/],
@@ -439,6 +439,25 @@ const HS_MUC = [   // [nhóm, tên tài liệu, nơi (r = thư mục HĐ, v = Đ
   ['Nhập khẩu', 'Nộp thuế nhập khẩu / VAT hàng nhập khẩu', 'v', /^ct-.*(thue|nsnn)/, 'chiNK'],
   ['Nhập khẩu', 'C/O, C/Q', 'v', /^(co|cq)-/, 'chiNK1'],
 ];
+const CHU_HD = {};   // nội dung chữ của file hợp đồng (đã đọc) theo id
+async function docChu(f) {   // đọc chữ trong file Word (.docx) / PDF có chữ; '' nếu không đọc được (scan, .doc)
+  if (f.id in CHU_HD) return CHU_HD[f.id];
+  let t = '';
+  try {
+    if (/\.docx$/i.test(f.ten) || /\.pdf$/i.test(f.ten)) {
+      const r = await api('file', { id: f.id }), bin = atob(r.b64), u8 = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+      if (/\.docx$/i.test(f.ten)) { await napMammoth(); t = (await mammoth.extractRawText({ arrayBuffer: u8.buffer })).value || ''; }
+      else { await napPdf(); const doc = await pdfjsLib.getDocument({ data: u8 }).promise; for (let i = 1; i <= Math.min(doc.numPages, 15); i++) t += ' ' + (await (await doc.getPage(i)).getTextContent()).items.map(x => x.str).join(' '); }
+    }
+  } catch (e) { t = ''; }
+  return (CHU_HD[f.id] = t.replace(/\s+/g, ' ').trim());
+}
+async function quyDinhTL(dsHD) {   // hợp đồng có quy định thanh lý không: true / false / null (không đọc được)
+  const ds = dsHD.slice().sort((a, b) => (/\.docx$/i.test(b.ten) ? 1 : 0) - (/\.docx$/i.test(a.ten) ? 1 : 0)).slice(0, 3);
+  let doc = false;
+  for (const f of ds) { if (doc && /\.pdf$/i.test(f.ten)) break; const t = await docChu(f); if (t.length > 200) { doc = true; if (/thanh\s*l[ýy]/i.test(t)) return true; } }
+  return doc ? false : null;
+}
 async function layDS(id) {
   const key = 'hd/' + id; if (ST.cache[key]) return ST.cache[key];
   const d = await api('list', { k: 'hd', id }); ST.cache[key] = d; return d;
@@ -454,17 +473,21 @@ async function napHoSo(id) {
     const nk = V.some(f => /^(tk|awb|vd|ci|co)-/.test(ten(f)));
     const ky = f => /\.(pdf|jpe?g|png)$/i.test(f.ten) && !/ban_nhap/.test(ten(f));
     const ex = f => (f.ten.match(/\.(\w+)$/) || ['', ''])[1].toUpperCase();
+    const hdBan = R.filter(f => /^hd-/.test(ten(f))), tl = await quyDinhTL(hdBan);
+    if (!o()) return;
     let nhom = '', h = `<h3 style="margin:0 0 6px">📋 Danh mục hồ sơ</h3><div class="muted" style="font-size:12px;margin-bottom:6px">Tự nhận theo tên file trong thư mục hợp đồng${dv ? ' và thư mục Đầu vào' : ''}. Bấm tên file để xem. <b style="color:#166534">✓ Có</b> = có bản ký / bản chính (PDF, ảnh); <b style="color:#b45309">✎ Bản mềm</b> = mới có Word/Excel, chưa có bản ký đóng dấu; <b style="color:#c00">✗ Chưa có</b>.</div><table class="tt-t"><tbody>`;
     let dem = [0, 0, 0];
     HS_MUC.forEach(([g, nm, noi, mau, kb]) => {
       if ((kb === 'chiNK' || kb === 'chiNK1') && !nk) return;
       if (noi === 'v' && !dv && g !== 'Bán hàng (với khách)') return;
       const ds = (noi === 'r' ? R : V).filter(f => typeof mau === 'function' ? mau(ten(f)) : mau.test(ten(f)));
-      const coKy = ds.some(ky), coMem = ds.length && !coKy, tuyChon = kb === 1 || kb === 'chiNK1' || (kb === 'nk' && nk);
+      const coKy = ds.some(ky), coMem = ds.length && !coKy, tuyChon = kb === 1 || kb === 'chiNK1' || (kb === 'nk' && nk) || (kb === 'tl' && tl === false);
+      const ghiTL = kb === 'tl' && !ds.length ? `<div class="muted" style="font-size:11px">${tl === true ? 'hợp đồng có quy định thanh lý' : tl === false ? 'hợp đồng không quy định thanh lý' : 'chưa đọc được hợp đồng để kiểm tra (file scan / .doc)'}</div>` : '';
       const tt = coKy ? '<span style="color:#166534;font-weight:700;white-space:nowrap">✓ Có</span>' : coMem ? '<span style="color:#b45309;font-weight:700;white-space:nowrap">✎ Bản mềm</span><div class="muted" style="font-size:11px">chưa có bản ký, đóng dấu</div>' : tuyChon ? '<span class="muted" style="white-space:nowrap">– Không bắt buộc</span>' : '<span style="color:#c00;font-weight:700;white-space:nowrap">✗ Chưa có</span>';
+      const tt2 = tt + ghiTL;
       if (coKy) dem[0]++; else if (coMem) dem[1]++; else if (!tuyChon) dem[2]++;
       if (g !== nhom) { nhom = g; h += `<tr><td colspan="3" style="background:#eef3fa;font-weight:700;color:var(--navy)">${esc(g)}</td></tr>`; }
-      h += `<tr><td style="width:34%">${esc(nm)}</td><td style="width:16%">${tt}</td><td>${ds.map(f => `<div><a href="#" onclick="dongM();moTep('${f.id}');return false" style="font-size:12.5px;word-break:break-word">${ky(f) ? '📄' : '📝'} ${esc(f.ten)}</a> <span class="muted" style="font-size:11px">${ex(f)}</span></div>`).join('') || '<span class="muted">—</span>'}</td></tr>`;
+      h += `<tr><td style="width:34%">${esc(nm)}</td><td style="width:16%">${tt2}</td><td>${ds.map(f => `<div><a href="#" onclick="dongM();moTep('${f.id}');return false" style="font-size:12.5px;word-break:break-word">${ky(f) ? '📄' : '📝'} ${esc(f.ten)}</a> <span class="muted" style="font-size:11px">${ex(f)}</span></div>`).join('') || '<span class="muted">—</span>'}</td></tr>`;
     });
     h += `</tbody></table><div style="margin-top:6px;font-size:13px"><b style="color:#166534">${dem[0]} có</b> · <b style="color:#b45309">${dem[1]} bản mềm</b> · <b style="color:#c00">${dem[2]} chưa có</b></div>`;
     o().innerHTML = h;
