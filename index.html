@@ -88,6 +88,9 @@ td.sz,td.dt{white-space:nowrap;color:var(--mut);font-size:13px}
 #mdl{position:fixed;inset:0;background:rgba(10,20,35,.55);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
 #mdl .box{background:#fff;border-radius:12px;width:100%;max-width:520px;max-height:92vh;overflow:auto;padding:22px}
 #mdl .box.rong{max-width:820px}
+#mdl .box{max-height:92dvh;overscroll-behavior:contain}
+.mdlX{position:sticky;top:-12px;float:right;z-index:5;margin:-12px -12px 6px 10px;border:1px solid var(--line);background:#fff;border-radius:18px;padding:6px 12px;font-weight:700;font-size:13px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+body.moM{overflow:hidden}
 .tt-s th{text-align:left!important;background:#f5f7fa;white-space:nowrap}
 .tt-s td,.tt-s td.s{text-align:left!important}
 .tt-s td{font-size:14px}
@@ -245,8 +248,8 @@ async function api(action, data) {
 function hetPhien() { xoaPhien(); ST.tk = ''; toast('Phiên đăng nhập đã hết – đăng nhập lại', 1); hienLogin(); }
 
 function toast(m, err) { const t = $('toast'); t.textContent = m; t.className = err ? 'err' : ''; clearTimeout(t._h); t._h = setTimeout(() => t.className = 'hide', 3500); }
-function moM(h, rong) { $('mdlBox').classList.toggle('rong', !!rong); $('mdlBox').innerHTML = h; $('mdl').classList.remove('hide'); }
-function dongM() { $('mdl').classList.add('hide'); }
+function moM(h, rong) { $('mdlBox').classList.toggle('rong', !!rong); $('mdlBox').innerHTML = '<button class="mdlX" onclick="dongM()" title="Đóng">✕ Đóng</button>' + h; $('mdl').classList.remove('hide'); document.body.classList.add('moM'); }
+function dongM() { $('mdl').classList.add('hide'); document.body.classList.remove('moM'); }
 
 /* ===== ĐĂNG NHẬP ===== */
 async function doLogin() {
