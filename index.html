@@ -225,7 +225,7 @@ async function api(action, data) {
   const ghi = ['login', 'upload', 'userSave', 'userDel', 'doiMK'].includes(action);
   let j;
   if (ghi) {   // lệnh có ghi dữ liệu: gửi 1 lần
-    const ac = new AbortController(), hg = setTimeout(() => ac.abort(), 120000);
+    const ac = new AbortController(), hg = setTimeout(() => ac.abort(), action === 'upload' ? 360000 : 120000);
     try { j = await goi(ac); } catch (e) { throw new Error(e.name === 'AbortError' ? 'Máy chủ phản hồi quá lâu, thử lại sau' : 'Lỗi kết nối máy chủ'); } finally { clearTimeout(hg); }
   } else {
     /* Lệnh chỉ đọc: máy chủ Google đôi khi "treo" không trả kết quả (dù đã chạy xong < 1 giây).
@@ -371,7 +371,7 @@ const docB64 = f => new Promise((ok, loi) => { const r = new FileReader(); r.onl
 async function taiLen(k, id, files) {
   let n = 0;
   for (const f of files) {
-    if (f.size > 25 * 1048576) { toast(f.name + ': lớn hơn 25 MB – chép thẳng vào thư mục trên máy', 1); continue; }
+    if (f.size > 35 * 1048576) { toast(f.name + ': lớn hơn 35 MB (giới hạn của Google Apps Script) – chép thẳng vào thư mục trên máy', 1); continue; }
     const ten = await hoiTen(f); if (!ten) continue;
     toast('Đang tải lên ' + ten + '…');
     try { const r = await api('upload', { id, ten, mime: f.type, b64: await docB64(f) }); n++; toast('Đã lưu: ' + r.ten); }
@@ -480,7 +480,7 @@ function upMuc(hdId, tmId, nm) {   // tải tài liệu còn thiếu lên đúng
     const files = [...i.files]; if (!files.length) return; const p = HS_MAC[nm] || ['', '', ''], tenHD = (document.querySelector('#mdlBox h3') || {}).textContent || '';
     let n = 0; const giu = $('mdlBox').innerHTML;
     for (const f of files) {
-      if (f.size > 25 * 1048576) { toast(f.name + ': lớn hơn 25 MB', 1); continue; }
+      if (f.size > 35 * 1048576) { toast(f.name + ': lớn hơn 35 MB (giới hạn của Google Apps Script) – chép thẳng vào thư mục trên máy', 1); continue; }
       const ten = await hoiTen(f, { loai: p[0], dv: p[1], nd: p[2] }); if (!ten) continue;
       toast('Đang tải lên ' + ten + '…');
       try { const r = await api('upload', { id: tmId, ten, mime: f.type, b64: await docB64(f) }); n++; toast('Đã lưu: ' + r.ten); } catch (e) { toast(f.name + ': ' + e.message, 1); }
