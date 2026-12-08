@@ -320,7 +320,7 @@ async function moThuMuc(k, id) {
   const khac = d.thuMuc.filter(f => !laNam(f.ten));
   const tieuDe = d.duongDan.length ? d.duongDan[d.duongDan.length - 1].ten : g.ten;
   let h = `<div class="crumb">${crumb}</div><div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h2 style="flex:1">${esc(tieuDe)}</h2>
-   ${coSua() ? `<button class="btn sm pri" onclick="chonTaiLen('${k}','${d.id}')">⬆ Tải file lên</button>` : ''}<button class="btn sm" onclick="lamMoi('${k}','${id}')">↻ Làm mới</button>${d.duongDan.length ? `<button class="btn sm" onclick="history.back()">← Quay lại</button>` : ''}</div>
+   ${coUp() ? `<button class="btn sm pri" onclick="chonTaiLen('${k}','${d.id}')">⬆ Tải file lên</button>` : ''}<button class="btn sm" onclick="lamMoi('${k}','${id}')">↻ Làm mới</button>${d.duongDan.length ? `<button class="btn sm" onclick="history.back()">← Quay lại</button>` : ''}</div>
    <div class="muted" style="margin-bottom:6px">${d.thuMuc.length} thư mục · ${d.tep.length} file</div>`;
   if (nam.length) h += '<div class="years">' + nam.map(f => `<div class="yr" onclick="go('${k}/${f.id}')"><b>${esc(f.ten)}</b><span class="muted">Năm</span></div>`).join('') + '</div>';
   if (khac.length || d.tep.length) {
@@ -337,9 +337,10 @@ async function moThuMuc(k, id) {
   m.ondragleave = e => { if (!m.contains(e.relatedTarget)) dz.classList.remove('on'); };
   m.ondrop = e => { e.preventDefault(); dz.classList.remove('on'); if (e.dataTransfer.files.length) taiLen(k, d.id, [...e.dataTransfer.files]); };
 }
-const coSua = () => ST.qt && !ST.vai;   // chỉ quản trị (không ở vai Trâm) được tải lên
+const coSua = () => ST.qt && !ST.vai;   // chỉ quản trị (không ở vai Trâm) được sửa / up bill
+const coUp = () => coSua() || !!(ST.me && (ST.me.quyen.includes('tram') || ST.vai === 'tram'));   // quản trị + Trâm được tải hồ sơ lên (Trâm: chỉ thư mục HĐ của Trâm)
 /* ===== TẢI FILE LÊN (đặt tên theo quy định rồi lưu vào Drive) ===== */
-const LOAI_TEP = [['HD','Hợp đồng'],['HDGTGT','Hóa đơn GTGT'],['CT','Chứng từ chuyển tiền / nộp thuế'],['TK','Tờ khai hải quan'],['BB','Biên bản'],['BG','Báo giá'],['CI','Commercial Invoice'],['PL','Phụ lục / Packing list'],['AWB','Vận đơn'],['TB','Thông báo'],['CO','C/O'],['CQ','C/Q'],['CV','Công văn'],['DN','Đề nghị'],['ANH','Ảnh'],['','Giữ tên gốc']];
+const LOAI_TEP = [['HD','Hợp đồng'],['HDGTGT','Hóa đơn GTGT'],['CT','Chứng từ chuyển tiền / nộp thuế'],['TK','Tờ khai hải quan'],['BB','Biên bản bàn giao / giao nhận'],['BBNT','Biên bản nghiệm thu'],['BBTL','Biên bản thanh lý'],['TTHD','Thương thảo hợp đồng'],['YCBG','Yêu cầu báo giá'],['BG','Báo giá'],['CI','Commercial Invoice'],['PL','Phụ lục / Packing list'],['AWB','Vận đơn'],['TB','Thông báo'],['CO','C/O'],['CQ','C/Q'],['CV','Công văn'],['DN','Đề nghị'],['ANH','Ảnh'],['','Giữ tên gốc']];
 const boDau = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
 function chonTaiLen(k, id) { const i = document.createElement('input'); i.type = 'file'; i.multiple = true; i.onchange = () => i.files.length && taiLen(k, id, [...i.files]); i.click(); }
 function tenTheoQD() {
@@ -349,7 +350,7 @@ function tenTheoQD() {
   const nd = sach($('tlND').value), dv = sach($('tlDV').value), [y, mo, dd] = ($('tlNgay').value || '').split('-');
   return [loai, y || new Date().getFullYear(), dv, nd].filter(Boolean).join('-') + (y ? `-(${dd}.${mo}.${y})` : '') + duoi;
 }
-function hoiTen(f) {
+function hoiTen(f, mac) {
   return new Promise(ok => {
     const d = new Date(f.lastModified || Date.now()), iso = d.toISOString().slice(0, 10);
     moM(`<h3 style="margin-top:0">Tải lên: ${esc(f.name)}</h3><div class="muted" id="tlTep" data-goc="${esc(f.name)}">${(f.size / 1048576).toFixed(2)} MB</div>
@@ -359,6 +360,7 @@ function hoiTen(f) {
      <label>Ngày chứng từ<input id="tlNgay" type="date" class="in" value="${iso}"></label>
      <label>Tên sẽ lưu<input id="tlTen" class="in"></label>
      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px"><button class="btn" id="tlBo">Bỏ qua</button><button class="btn pri" id="tlOk">Lưu</button></div>`);
+    if (mac) { if (mac.loai != null) $('tlLoai').value = mac.loai; if (mac.dv) $('tlDV').value = mac.dv; if (mac.nd) $('tlND').value = mac.nd; }
     const capNhat = () => $('tlTen').value = tenTheoQD();
     ['tlLoai', 'tlDV', 'tlND', 'tlNgay'].forEach(x => $(x).oninput = $(x).onchange = capNhat); capNhat();
     $('tlBo').onclick = () => { dongM(); ok(null); };
@@ -465,6 +467,29 @@ async function quyDinhTL(dsHD) {   // hợp đồng có quy định thanh lý kh
   for (const f of ds) { if (doc && /\.pdf$/i.test(f.ten)) break; const t = await docChu(f); if (t.length > 200) { doc = true; if (/thanh\s*l[ýy]/i.test(t.replace(/m[ặa]c\s*nhi[êe]n\s*(được\s*|duoc\s*)?thanh\s*l[ýy]/gi, ''))) return true; /* "mặc nhiên được thanh lý" = tự thanh lý, không cần biên bản */ } }
   return doc ? false : null;
 }
+const HS_MAC = {   // gợi ý loại / đơn vị / nội dung khi tải lên từ danh mục hồ sơ (tên vẫn sửa được trước khi lưu)
+  'Yêu cầu báo giá / thông báo của khách': ['YCBG', 'KH', 'Yeu_cau_bao_gia'], 'Báo giá gửi khách': ['BG', 'VP', 'Bao_gia'], 'Thương thảo hợp đồng': ['TTHD', 'VP', 'Thuong_thao_hop_dong'],
+  'Hợp đồng': ['HD', 'VP', 'Hop_dong_ban_ky'], 'Đề nghị tạm ứng / thanh toán gửi khách': ['DN', 'VP', 'De_nghi_thanh_toan'], 'Chứng từ khách tạm ứng / thanh toán': ['CT', 'KH', 'Khach_thanh_toan'],
+  'Biên bản bàn giao / giao nhận': ['BB', 'VP', 'BBBG_ban_giao'], 'Biên bản nghiệm thu': ['BBNT', 'VP', 'Bien_ban_nghiem_thu'], 'Thanh lý hợp đồng': ['BBTL', 'VP', 'Bien_ban_thanh_ly'],
+  'Hóa đơn GTGT bán ra': ['HDGTGT', 'VP', 'Ban_ra'], 'Báo giá / hóa đơn chiếu lệ của nhà cung cấp': ['BG', 'NCC', 'Bao_gia_NCC'], 'Hợp đồng mua': ['HD', 'NCC', 'Hop_dong_mua_ban_ky'],
+  'Chứng từ trả nhà cung cấp': ['CT', 'VP', 'Thanh_toan_NCC'], 'Hóa đơn GTGT đầu vào': ['HDGTGT', 'NCC', 'Mua_vao'], 'Commercial Invoice, Packing List': ['CI', 'NCC', 'Commercial_Invoice'],
+  'Vận đơn': ['AWB', '', 'Van_don'], 'Tờ khai hải quan đã thông quan': ['TK', 'HQ', 'To_khai_NK_da_thong_quan'], 'Nộp thuế nhập khẩu / VAT hàng nhập khẩu': ['CT', 'BIDV', 'Nop_thue_NK'], 'C/O, C/Q': ['CO', 'NCC', 'CO_CQ'] };
+function upMuc(hdId, tmId, nm) {   // tải tài liệu còn thiếu lên đúng thư mục (HĐ hoặc Đầu vào), rồi kiểm tra lại danh mục
+  const i = document.createElement('input'); i.type = 'file'; i.multiple = true;
+  i.onchange = async () => {
+    const files = [...i.files]; if (!files.length) return; const p = HS_MAC[nm] || ['', '', ''], tenHD = (document.querySelector('#mdlBox h3') || {}).textContent || '';
+    let n = 0; const giu = $('mdlBox').innerHTML;
+    for (const f of files) {
+      if (f.size > 25 * 1048576) { toast(f.name + ': lớn hơn 25 MB', 1); continue; }
+      const ten = await hoiTen(f, { loai: p[0], dv: p[1], nd: p[2] }); if (!ten) continue;
+      toast('Đang tải lên ' + ten + '…');
+      try { const r = await api('upload', { id: tmId, ten, mime: f.type, b64: await docB64(f) }); n++; toast('Đã lưu: ' + r.ten); } catch (e) { toast(f.name + ': ' + e.message, 1); }
+    }
+    delete ST.cache['hd/' + hdId]; delete ST.cache['hd/' + tmId]; TH = null;
+    moM(giu, 1); napHoSo(hdId);
+  };
+  i.click();
+}
 async function layDS(id) {
   const key = 'hd/' + id; if (ST.cache[key]) return ST.cache[key];
   const d = await api('list', { k: 'hd', id }); ST.cache[key] = d; return d;
@@ -502,7 +527,8 @@ async function napHoSo(id) {
         : tuyChon ? '<span class="muted" style="white-space:nowrap">– Không bắt buộc</span>' : '<span style="color:#c00;font-weight:700;white-space:nowrap">✗ Chưa có</span>';
       if (m === 3) dem[0]++; else if (m === 2) dem[1]++; else if (m === 1) dem[2]++; else if (!tuyChon) dem[3]++;
       if (g !== nhom) { nhom = g; h += `<tr><td colspan="3" style="background:#eef3fa;font-weight:700;color:var(--navy)">${esc(g)}</td></tr>`; }
-      h += `<tr><td style="width:34%">${esc(nm)}</td><td style="width:16%">${tt + ghiTL + ghiNK}</td><td>${ds.map(f => `<div><a href="#" onclick="dongM();moTep('${f.id}');return false" style="font-size:12.5px;word-break:break-word">${muc(f) > 1 ? '📄' : '📝'} ${esc(f.ten)}</a> <span class="muted" style="font-size:11px">${ex(f)}</span> ${GHI[muc(f)] || ''}</div>`).join('') || '<span class="muted">—</span>'}</td></tr>`;
+      const tmId = noi === 'r' ? id : (dv && dv.id), nutUp = coUp() && tmId && m < 3 ? `<div style="margin-top:4px"><button class="btn sm" style="padding:3px 8px;font-size:12px" onclick="upMuc('${id}','${tmId}','${esc(nm).replace(/'/g, '')}')">⬆ Tải lên</button></div>` : '';
+      h += `<tr><td style="width:34%">${esc(nm)}${nutUp}</td><td style="width:16%">${tt + ghiTL + ghiNK}</td><td>${ds.map(f => `<div><a href="#" onclick="dongM();moTep('${f.id}');return false" style="font-size:12.5px;word-break:break-word">${muc(f) > 1 ? '📄' : '📝'} ${esc(f.ten)}</a> <span class="muted" style="font-size:11px">${ex(f)}</span> ${GHI[muc(f)] || ''}</div>`).join('') || '<span class="muted">—</span>'}</td></tr>`;
     });
     h += `</tbody></table><div style="margin-top:6px;font-size:13px"><b style="color:#166534">${dem[0]} ký, đóng dấu</b> · <b style="color:#b45309">${dem[1]} chỉ ký</b> · <b style="color:#b45309">${dem[2]} bản mềm</b> · <b style="color:#c00">${dem[3]} chưa có</b></div>`;
     o().innerHTML = h;
