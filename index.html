@@ -937,14 +937,14 @@ function fileHD(tep) {
   const t = f => boDau(f.ten).toLowerCase();
   const ds = (tep || []).filter(f => /^hd\d*[-_ ]/.test(t(f)) && !/can xoa|^~|\.tmp$/.test(t(f)) && /\.(pdf|docx?)$/i.test(f.ten));
   const khoa = f => { const a = t(f), m = a.match(/^hd-(\d{4})-[a-z]+_(\d+)/) || a.match(/^hd(\d+)-(\d{4})/); if (m) return m[1] + '/' + m[2];
-    return a.replace(/\.[a-z0-9]+$/, '').replace(/-?\(\d{1,2}\.\d{1,2}\.\d{4}\)/g, '').replace(/\s*-\s*copy$/, '').replace(/-v\d+$/, '').replace(/_(ban_ky|ky_dong_dau|scan|ban_goc|ban_chinh|ban_nhap|chi_ky|chua_dong_dau)(_.*)?$/, '').replace(/[-_\s]+$/, ''); };
-  const diem = f => (/\.pdf$/i.test(f.ten) ? 4 : /\.docx$/i.test(f.ten) ? 2 : 1) + (/ban_ky|ky_dong_dau|ban_goc/.test(t(f)) ? 1 : 0) - (/ban_nhap/.test(t(f)) ? 3 : 0);
+    return a.replace(/\.[a-z0-9]+$/, '').replace(/\s*\(cu\)/g, '').replace(/-?\(\d{1,2}\.\d{1,2}\.\d{4}\)/g, '').replace(/\s*-\s*copy$/, '').replace(/-v\d+$/, '').replace(/_(ban_ky|ky_dong_dau|scan|ban_goc|ban_chinh|ban_nhap|chi_ky|chua_dong_dau)(_.*)?$/, '').replace(/[-_\s]+$/, ''); };
+  const diem = f => (/\.pdf$/i.test(f.ten) ? 4 : /\.docx$/i.test(f.ten) ? 2 : 1) + (/ban_ky|ky_dong_dau|ban_goc/.test(t(f)) ? 1 : 0) - (/ban_nhap/.test(t(f)) ? 3 : 0) - (/\(cu\)/.test(t(f)) ? 6 : 0);   // bản "(cũ)" chỉ lấy khi không còn bản nào khác
   const g = {}; ds.forEach(f => { const k = khoa(f), a = g[k]; if (!a || diem(f) > diem(a) || (diem(f) === diem(a) && (f.sua || 0) > (a.sua || 0))) g[k] = f; });
   return Object.values(g).map(f => ({ id: f.id, file: f.ten, ten: tenHD(f.ten), nhap: !/\.pdf$/i.test(f.ten) }))
     .sort((a, b) => a.file.localeCompare(b.file, 'vi', { numeric: true }));
 }
 function tenHD(file) {   // tên hợp đồng đọc từ tên file
-  let s = file.replace(/\.[A-Za-z0-9]+$/, '').replace(/-?\(\d{1,2}\.\d{1,2}\.\d{4}\)/g, '').replace(/\s*-\s*Copy$/i, '').replace(/_(ban_ky|ky_dong_dau|scan|ban_goc|ban_chinh|ban_nhap|chi_ky|chua_dong_dau)\b.*$/i, '').replace(/[-_\s]+$/, '');
+  let s = file.replace(/\.[A-Za-z0-9]+$/, '').replace(/-?\(\d{1,2}\.\d{1,2}\.\d{4}\)/g, '').replace(/\s*-\s*Copy$/i, '').replace(/_(ban_ky|ky_dong_dau|scan|ban_goc|ban_chinh|ban_nhap|chi_ky|chua_dong_dau)(?=[_-]|$).*$/i, '').replace(/[-_\s]+$/, '');
   const m = s.match(/^H[DĐ]-(\d{4})-[A-Za-z]+_(\d+)-([^-]+)-(.+)$/i);
   if (m) return `HĐ ${m[2]}/${m[1]} · ${m[4].replace(/_/g, ' ').replace(/^HD(MB|KT|DV|NT|TV|LD)\b/i, (x, y) => 'HĐ' + y.toUpperCase())} · ${m[3].replace(/_/g, ' ')}`;
   return s.replace(/_/g, ' ').replace(/^HD/i, 'HĐ');
