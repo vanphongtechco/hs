@@ -659,8 +659,8 @@ function veTamTinh(o, D, ns, y, N, P) {
   // hóa đơn bán ra
   h += `<div class="tcb" style="margin-bottom:12px"><h3>Hóa đơn bán ra ${y} (1C26TVP)</h3><div style="overflow-x:auto"><table class="tct"><thead><tr><th>Số</th><th>Ngày</th><th>Khách hàng – nội dung</th><th class="s">Trước VAT</th><th class="s">VAT</th><th>Nguồn số liệu</th></tr></thead><tbody>`;
   const NG = { 'HĐ': 'File hóa đơn', BK: 'Bảng kê quý 2', SK: 'Theo tiền về trên sao kê', UT: '⚠ Ước theo tiền về', THIEU: '⚠ Chưa tìm thấy' };
-  const gt31 = (N.chiTiet || {})['31'] || '', so31 = (gt31.match(/(?:HĐ|hóa đơn)\s*(?:số\s*)?(\d+)/i) || [])[1], ra = (N.banRa || []).slice();
-  if (so31 && v('31') && !ra.some(r => String(r.so) === so31)) ra.push({ so: +so31, n: '', kh: gt31, tien: v('31'), vat: null, nguon: 'TNK' });
+  const gt31 = (N.chiTiet || {})['31'] || '', so31 = (gt31.match(/số\s*(\d+)/i) || gt31.match(/(?:HĐ|hóa đơn)\s*(\d+)\b/i) || [])[1], ng31 = (gt31.match(/ngày\s*(\d{1,2}\/\d{1,2}\/\d{4})/i) || [])[1] || '', ra = (N.banRa || []).slice();
+  if (so31 && v('31') && !ra.some(r => String(r.so) === so31)) ra.push({ so: +so31, n: ng31, kh: gt31, tien: v('31'), vat: null, nguon: 'TNK' });
   ra.sort((p, q) => (+p.so || 0) - (+q.so || 0));
   NG.TNK = 'Tính vào thu nhập khác (mã 31), không tính doanh thu';
   ra.forEach(r => { h += `<tr${r.nguon === 'TNK' ? ' style="background:#eef7fa"' : ''}><td>${r.so}</td><td>${esc(r.n)}</td><td>${esc(r.kh)}</td><td class="s">${fT(r.tien)}</td><td class="s">${fT(r.vat)}</td><td>${NG[r.nguon] || ''}</td></tr>`; });
@@ -1069,7 +1069,7 @@ async function napKQ() {   // khung "Kết quả kinh doanh" lấy từ dữ li�
   const dt = v(N, '01'), lt = v(N, '50');
   const tnk = v(N, '31'), gtTnk = (N.chiTiet || {})['31'] || '';   // thu nhập khác (vd. bán tài sản) – không tính vào doanh thu
   let h = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0;flex:1">Kết quả kinh doanh ${nhan}</h3><a href="#bctc" style="font-size:13px">Xem báo cáo tài chính →</a></div>
-   <div class="kpis">${o3('Doanh thu ' + y + (tam ? ' (tạm tính)' : ''), fTr(dt || 0), '#2f6fd6', (P ? 'Năm ' + (+y - 1) + ': ' + fTr(v(P, '01') || 0) + ' đ · ' + pct(dt, v(P, '01')) : '') + (tnk ? `<div style="margin-top:3px"${gtTnk ? ` title="${esc(gtTnk)}"` : ''}>Chưa gồm thu nhập khác <b>${fTr(tnk)} đ</b>${gtTnk ? ' (' + esc(gtTnk.split(/[.;]/)[0]) + ')' : ''}</div>` : ''))}
+   <div class="kpis">${o3('Doanh thu ' + y + (tam ? ' (tạm tính)' : ''), fTr(dt || 0), '#2f6fd6', (P ? 'Năm ' + (+y - 1) + ': ' + fTr(v(P, '01') || 0) + ' đ · ' + pct(dt, v(P, '01')) : '') + (tnk ? `<div style="margin-top:3px"${gtTnk ? ` title="${esc(gtTnk)}"` : ''}>Chưa gồm thu nhập khác <b>${fTr(tnk)} đ</b>${gtTnk ? ' (' + esc(gtTnk.split(/[.;(]/)[0].trim()) + ')' : ''}</div>` : ''))}
     ${o3('Lãi/lỗ trước thuế', `<span class="${lt < 0 ? 'dn' : ''}">${fTr(lt || 0)}</span>`, '#166534', P ? 'Năm ' + (+y - 1) + ': ' + fTr(v(P, '50') || 0) + ' đ' : '')}
     ${o3('Nợ vay ngân hàng', fTr(no(N) || 0), '#c0392b', P ? 'Đầu năm: ' + fTr(no(P) || 0) + ' đ' : '')}
     ${o3('Hợp đồng ký năm ' + y, THR.filter(x => x.nam === y).length, 'var(--navy)', 'Giá trị: ' + fTr(THR.filter(x => x.nam === y).reduce((s, x) => s + (+String(x.giaTri || '').replace(/\D/g, '') || 0), 0)) + ' đ', 'HĐ')}</div>`;
