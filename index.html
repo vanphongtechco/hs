@@ -410,9 +410,9 @@ async function moThanhToan(id) {
   const ma = maTT(x.ten), h = TT.hd[ma], ct = TT.ct.filter(r => r.ma === ma), st = trangThai(x);
   const nut = `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px">${coSua() && !x.ckTram && h ? `<button class="btn sm pri" onclick="upBillTram('${x.id}')">⬆ Up bill CK cho Trâm</button>` : ''}${x.fileHD ? `<button class="btn sm" onclick="dongM();moTep('${x.fileHD.id}')">📄 File hợp đồng</button>` : ''}<button class="btn sm" onclick="dongM();location.hash='#hd/${x.id}'">📁 Thư mục</button><span style="flex:1"></span><button class="btn" onclick="dongM()">Đóng</button></div>`;
   const gt0 = (TT.hd[ma] || {}).gt;
-  const dau = `<h3 style="margin:0 0 6px">💰 ${esc(x.ten)}${gt0 ? ` <span style="font-weight:500;font-size:14px;color:#1d4ed8;white-space:nowrap">· GTHĐ ${fT(gt0)} đ <span class="muted" style="font-size:12px">(trước VAT)</span></span>` : ''}</h3><div style="margin-bottom:10px">${bTT(st)}</div>`;
+  const dau = `<h3 style="margin:0 0 6px">💰 ${esc(x.ten)}${gt0 ? ` <span style="font-weight:500;font-size:14px;color:#1d4ed8;white-space:nowrap">· GTHĐ ${fT(gt0)} đ <span class="muted" style="font-size:12px">(trước VAT)</span></span>` : ''}</h3><div style="margin-bottom:10px">${bTT(st)}${st === 2 ? `<span id="hanP_${x.id}">${x.id in HAN_TT ? veHan(HAN_TT[x.id]) : ''}</span>` : ''}</div>`;
   const dm = `<div id="hsDM" style="margin-top:18px"><div class="loading">Đang kiểm tra hồ sơ…</div></div>`;
-  if (!h) { moM(dau + `<div class="muted">Hợp đồng này chưa có trong file tổng hợp thanh toán.</div>` + dm + nut, 1); napHoSo(x.id); return; }
+  if (!h) { moM(dau + `<div class="muted">Hợp đồng này chưa có trong file tổng hợp thanh toán.</div>` + dm + nut, 1); napHoSo(x.id); if (st === 2) napHan([x], 'hanP_'); return; }
   const cp = ct.filter(r => r.loai !== 'Bên A trả' && r.loai !== 'Hóa đơn ra' && r.loai !== 'Trâm góp' && r.trang !== 'Chưa trả' && typeof r.tt === 'number');
   let hd = ct.filter(r => r.loai === 'Hóa đơn ra'); const tu = !hd.length;
   if (tu) hd = ct.filter(r => r.loai === 'Bên A trả' && r.trang === 'Đã trả' && typeof r.tt === 'number').map(r => Object.assign({}, r, { nd: 'TẠM ỨNG (chưa xuất HĐ) – ' + r.nd }));
@@ -427,7 +427,7 @@ async function moThanhToan(id) {
    <table class="tt-t tt-s" style="margin-top:14px"><thead><tr><th style="text-align:left">Phân chia lợi nhuận</th><th>Vân Phong (5% GTHĐ trước VAT)</th><th>Trâm</th></tr></thead><tbody><tr class="tong"><td style="text-align:left">${tam ? 'Tạm tính' : 'Lợi nhuận ' + fT(h.ln) + (daThu ? '' : ' <span class="muted" style="font-size:11px">(chờ khách thanh toán)</span>')}</td><td class="s">${h.hdra > 0 ? fT(h.binh) : '<i class="muted">chưa chia</i>'}</td><td class="s">${h.hdra > 0 ? fT(h.tram) : '<i class="muted">chưa chia</i>'}</td></tr></tbody></table>
    <table class="tt-t tt-s" style="margin-top:14px"><tbody><tr><td style="text-align:left">Trâm cho Vân Phong mượn (hoàn trả Trâm)</td><td class="s">${fT(tramBo)}</td></tr>
    <tr class="tong"><td style="text-align:left">Vân Phong phải chuyển Trâm</td><td class="s" style="color:${x.ckTram ? '#166534' : daThu ? '#c00' : '#b45309'}">${fT(daThu || x.ckTram ? (h.tram || 0) + tramBo : 0)}${!daThu && !x.ckTram ? `<div class="muted" style="font-size:11px;font-weight:400;white-space:normal">Khách chưa thanh toán đủ (đã về ${fT(h.ve || 0)}${h.hdra > 0 && !tu ? ' / ' + fT(h.hdra + h.vatra) : ''} đ) nên chưa có tiền chuyển Trâm.${h.hdra > 0 ? ' Khi khách trả đủ sẽ chuyển: ' + fT((h.tram || 0) + tramBo) + ' đ' + (tramBo ? ' (gồm hoàn ' + fT(tramBo) + ' đ Trâm cho mượn)' : '') + '.' : ''}</div>` : ''}${x.ckTram ? ` <a href="#" onclick="dongM();moTep('${x.ckTram.id}');return false" style="font-size:12px">✓ đã chuyển – xem bill</a>` : ''}</td></tr></tbody></table>` + dm + nut, 1);
-  napHoSo(x.id);
+  napHoSo(x.id); if (st === 2) napHan([x], 'hanP_');
 }
 /* ===== ĐỌC HÓA ĐƠN GTGT (PDF/XML) ===== */
 const VP_MST = '0108797479';
@@ -879,6 +879,52 @@ async function upBillTram(id) {
   };
   i.click();
 }
+/* ===== HẠN THANH TOÁN (đọc điều khoản trong file hợp đồng, đếm ngày từ ngày hóa đơn) ===== */
+const HAN_TT = {};   // kết quả theo id thư mục HĐ
+function ngayTen(s) { const m = String(s || '').match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{4})/); return m ? new Date(+m[3], +m[2] - 1, +m[1]) : null; }
+function ngayHD(x) {   // ngày xuất hóa đơn: theo tên file hóa đơn (…(dd.mm.yyyy)…), không có thì lấy ngày kết thúc
+  const f = (x.ketThuc || []).filter(d => /h[óo]a\s*đ[ơo]n/i.test(d.loai || '') || /^(hd|hđ)[-_]?ra|hoa_?don/i.test(boDau(d.ten || '').toLowerCase()));
+  return ngayTen(x.hdRa) || f.map(d => ngayTen(d.ten)).filter(Boolean).sort((a, b) => b - a)[0] || ngayTen(x.ngayKT);
+}
+function dieuKhoanTT(t) {   // tìm câu "… trong vòng N ngày kể từ / sau khi … hóa đơn …" trong chữ hợp đồng; ưu tiên đợt cuối
+  const k = boDau(t).toLowerCase(), re = /(\d{1,3})\s*(\([^)]{0,30}\)\s*)?ngay(\s+lam\s+viec)?\s+(ke\s+tu|sau\s+khi|sau|tu\s+ngay)/g;
+  let m, kq = null;
+  while ((m = re.exec(k))) {
+    const truoc = k.slice(Math.max(0, m.index - 300), m.index), sau = k.slice(m.index, m.index + 260), cau = sau.split(/[.;]\s|\bdot\s+\d/)[0];
+    if (!/thanh\s*toan/.test(truoc + cau) || !/hoa\s*don/.test(cau)) continue;
+    const a = Math.max(0, t.lastIndexOf('.', m.index - 1) + 1, m.index - 220);
+    kq = { so: +m[1], lv: !!m[3], cau: t.slice(a, m.index + cau.length).trim() };
+  }
+  return kq;
+}
+async function hanTT(x) {
+  if (x.id in HAN_TT) return HAN_TT[x.id];
+  let kq = { loi: 'chưa đọc được hợp đồng' };
+  try {
+    const d = await layDS(x.id), ds = d.tep.filter(f => /^h[dđ][-_]/i.test(boDau(f.ten).toLowerCase()) && !/can xoa|^~/i.test(boDau(f.ten)) && /\.(docx|pdf)$/i.test(f.ten))
+      .sort((a, b) => (/\.docx$/i.test(b.ten) ? 1 : 0) - (/\.docx$/i.test(a.ten) ? 1 : 0)).slice(0, 3);
+    let doc = false;
+    for (const f of ds) { const t = await docChu(f); if (t.length < 200) continue; doc = true; const dk = dieuKhoanTT(t); if (dk) { kq = dk; break; } }
+    if (!kq.so && doc) kq = { loi: 'hợp đồng không ghi số ngày thanh toán' };
+    if (kq.so) {
+      const g = ngayHD(x); if (!g) kq.loi = 'chưa rõ ngày hóa đơn';
+      else { const h = new Date(g); if (kq.lv) { let n = kq.so; while (n > 0) { h.setDate(h.getDate() + 1); if (h.getDay() % 6) n--; } } else h.setDate(h.getDate() + kq.so); kq.goc = g; kq.han = h; }
+    }
+  } catch (e) { kq = { loi: 'lỗi đọc hợp đồng' }; }
+  return (HAN_TT[x.id] = kq);
+}
+function veHan(kq) {
+  if (!kq) return '';
+  const f = d => d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+  if (!kq.han) return `<div class="muted" style="font-size:11px;white-space:normal">Hạn TT: ${esc(kq.loi || '—')}</div>`;
+  const nay = new Date(); nay.setHours(0, 0, 0, 0); const con = Math.round((kq.han - nay) / 864e5);
+  const mau = con < 0 ? '#c00' : con <= 7 ? '#b45309' : '#166534', chu = con < 0 ? `quá hạn ${-con} ngày` : con === 0 ? 'hết hạn hôm nay' : `còn ${con} ngày`;
+  const tip = `${kq.so} ngày${kq.lv ? ' làm việc' : ''} từ ngày hóa đơn ${f(kq.goc)}. Hợp đồng: "${kq.cau}"`;
+  return `<div style="font-size:11.5px;white-space:nowrap;margin-top:3px" title="${esc(tip)}">⏳ Hạn TT ${f(kq.han)} · <b style="color:${mau}">${chu}</b></div>`;
+}
+async function napHan(ds, tien = 'han_') {   // điền hạn thanh toán cho các HĐ đã xuất hóa đơn, khách chưa trả đủ
+  for (const x of ds) { const e = () => document.getElementById(tien + x.id); if (!e()) continue; const kq = await hanTT(x); if (e()) e().innerHTML = veHan(kq); }
+}
 /* ===== TỔNG HỢP HỢP ĐỒNG ===== */
 let TH = null, THL = { nam: '', tt: '', q: '' };   // tt, q: không còn ô lọc, luôn rỗng
 async function trangTongHop(moi) {
@@ -909,8 +955,9 @@ function veTongHop() {
    <div class="thes" style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:12px">${the(pv.length, 'Tổng số hợp đồng' + (THL.nam ? ' năm ' + esc(THL.nam) : ''), 'var(--navy)')}${the(fTien(tongGT) + ' <span style="font-size:.6em;font-weight:600">đ</span>', 'Tổng giá trị hợp đồng', 'var(--navy)', 'clamp(16px, 2.2vw, 26px)')}${the(xong, 'Hoàn thành', '#166534')}${the(pv.length - xong, 'Đang thực hiện', '#b45309')}
    <div class="card thtb" style="overflow-x:auto"><table><thead><tr><th>Năm</th><th>Hợp đồng</th><th style="text-align:right">Giá trị HĐ (đ)</th><th class="dt">Ngày ký</th><th class="dt">Ngày kết thúc</th><th>Đối tác</th><th>Tình trạng</th></tr></thead><tbody>
    ${loc.map(x => `<tr><td data-l="Năm">${esc(x.nam)}</td><td class="nm" style="min-width:240px;word-break:break-word"><a href="#" style="font-weight:600" title="Xem thanh toán hợp đồng" onclick="moThanhToan('${x.id}');return false">💰 ${esc(x.ten)}</a> <a href="#hd/${x.id}" title="Xem tất cả file trong thư mục" style="font-size:12.5px;text-decoration:none">📁</a>${x.tram && laAdmin() ? ' <span class="badge">Trâm</span>' : ''}</td><td class="so" data-l="Giá trị HĐ" style="text-align:right;white-space:nowrap">${x.giaTri ? fTien(soTien(x.giaTri)) : '—'}</td><td class="dt" data-l="Ngày ký">${esc(x.ngayKy || '—')}</td><td class="dt" data-l="Kết thúc"><div class="kt"><span>${esc(x.ngayKT || '—')}</span>${(x.ketThuc || []).map(d => `<div><a href="#" style="font-size:12px" title="${esc(d.ten)}" onclick="moTep('${d.id}');return false">${d.loai === 'Hóa đơn' ? '🧾' : '📋'} ${esc(d.loai)}</a></div>`).join('')}</div></td><td data-l="Đối tác">${esc(x.doiTac || '—')}</td>
-    <td data-l="Tình trạng">${bTT(trangThai(x))}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Không có hợp đồng phù hợp</td></tr>'}
+    <td data-l="Tình trạng">${bTT(trangThai(x))}${trangThai(x) === 2 ? `<span id="han_${x.id}">${x.id in HAN_TT ? veHan(HAN_TT[x.id]) : '<div class="muted" style="font-size:11px">⏳ đang đọc hạn TT…</div>'}</span>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Không có hợp đồng phù hợp</td></tr>'}
    </tbody></table></div>`;
+  napHan(loc.filter(x => trangThai(x) === 2));
 }
 function lamMoi(k, id) { delete ST.cache[k + '/' + id]; moThuMuc(k, id); }
 function dongTep(f) {
