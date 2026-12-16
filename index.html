@@ -723,7 +723,11 @@ function dongHD() {   // gộp danh sách + dữ liệu đọc được
     let ra = r.ra; if (ra == null) ra = /(^|\/)(CÓ|Có|Xuất|HĐ bán ra)\//.test(x.p);
     let nam = r.ngay ? r.ngay.slice(-4) : ((x.p.match(/(^|\/)(20\d{2})\//) || [])[2] || '');
     return { id: x.id, p: x.p, ten, doc: !!c, ra, nam, ngay: r.ngay || '', kh: r.kh || '', so: r.so || '', dt: (ra ? r.mua : r.ban) || ten.replace(/\.(pdf|xml)$/i, ''), mst: (ra ? r.mstMua : r.mstBan) || '', tien: r.tien, thue: r.thue, tong: r.tong, tt: r.tt || 'VND', kt: r.kiemTra || r.loi, scan: r.scan };
-  });
+  }).filter(function (x) {   // cùng 1 hóa đơn lưu 2 file khác tên (cùng MST đối tác, ký hiệu, số): chỉ tính 1 lần
+    if (!x.mst || !x.so) return true;
+    const k = [x.ra ? 1 : 0, x.mst, String(x.kh).toUpperCase(), String(x.so).replace(/^0+/, '')].join('|');
+    if (this.has(k)) return false; this.add(k); return true;
+  }, new Set());
 }
 function veHoaDon(o) {
   o = o || $('tcHD'); const tat = dongHD(), cacNam = [...new Set(tat.map(x => x.nam).filter(Boolean))].sort();
