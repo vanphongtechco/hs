@@ -717,7 +717,9 @@ async function docThem() {   // đọc các hóa đơn chưa có trong chỉ m�
 }
 function docLai(id) { if (HDchay) { toast('Đang đọc hóa đơn, chờ xong rồi bấm lại'); return; } delete HDD.cm[id]; veHoaDon(); docThem(); }
 function dongHD() {   // gộp danh sách + dữ liệu đọc được
-  return HDD.ds.map(x => { const c = HDD.cm[x.id], r = (c && c.r) || {}; const ten = x.p.split('/').pop();
+  // file XML cùng tên với PDF là cùng 1 hóa đơn: chỉ tính 1 lần
+  const coPdf = new Set(HDD.ds.filter(x => /\.pdf$/i.test(x.p)).map(x => x.p.replace(/\.pdf$/i, '').toLowerCase()));
+  return HDD.ds.filter(x => !(/\.xml$/i.test(x.p) && coPdf.has(x.p.replace(/\.xml$/i, '').toLowerCase()))).map(x => { const c = HDD.cm[x.id], r = (c && c.r) || {}; const ten = x.p.split('/').pop();
     let ra = r.ra; if (ra == null) ra = /(^|\/)(CÓ|Có|Xuất|HĐ bán ra)\//.test(x.p);
     let nam = r.ngay ? r.ngay.slice(-4) : ((x.p.match(/(^|\/)(20\d{2})\//) || [])[2] || '');
     return { id: x.id, p: x.p, ten, doc: !!c, ra, nam, ngay: r.ngay || '', kh: r.kh || '', so: r.so || '', dt: (ra ? r.mua : r.ban) || ten.replace(/\.(pdf|xml)$/i, ''), mst: (ra ? r.mstMua : r.mstBan) || '', tien: r.tien, thue: r.thue, tong: r.tong, tt: r.tt || 'VND', kt: r.kiemTra || r.loi, scan: r.scan };
