@@ -210,7 +210,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const ST = { tk: '', me: null, goc: [], cache: {}, vai: '', qt: false };
 const QTEN = { admin: 'Quản trị', hd: 'Hợp đồng', hdon: 'Hóa đơn', tram: 'Hợp đồng – chỉ thư mục Trâm' };
-const ICON_GOC = { hd: '📑', hdon: '🧾', tram: '🗂️' };
+const ICON_GOC = { hd: '📑', hdon: '🧾', bctc: '📈', tram: '🗂️' };
 
 /* ---- lưu phiên (sessionStorage, hoặc localStorage nếu "Ghi nhớ") ---- */
 function luuPhien(nho) { try { const v = JSON.stringify({ tk: ST.tk, me: ST.me, goc: ST.goc, vai: ST.vai, qt: ST.qt, han: Date.now() + 12 * 3600e3 }); (nho ? localStorage : sessionStorage).setItem('vp_hd', v); } catch (e) {} }
