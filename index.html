@@ -222,7 +222,7 @@ async function api(action, data) {
   if (!API) throw new Error('Chưa cấu hình máy chủ');
   const body = JSON.stringify(Object.assign({ action, tk: ST.tk, vai: ST.vai || undefined }, data || {}));
   const goi = ac => fetch(API, { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body }).then(r => r.json());
-  const ghi = ['login', 'upload', 'tcLuu', 'userSave', 'userDel', 'doiMK'].includes(action);
+  const ghi = ['login', 'upload', 'tcLuu', 'tcQuet', 'userSave', 'userDel', 'doiMK'].includes(action);
   let j;
   if (ghi) {   // lệnh có ghi dữ liệu: gửi 1 lần
     const ac = new AbortController(), hg = setTimeout(() => ac.abort(), action === 'upload' ? 360000 : 120000);
@@ -629,12 +629,18 @@ let HDD = null, HDnam = null, HDloc = 'ra', HDtim = '', HDchay = false;
 const laHoaDon = p => /\.(pdf|xml)$/i.test(p) && !/(^|\/)(NH|Hướng dẫn)\//i.test(p) && !/BCTC|QT TNDN|chungtu|chứng từ|XN so du|Giay nop|giấy nộp|BKE|Bảng kê|SOPHU|BIDV T\d|TPB T\d|Phiếu|tờ khai|TK GTGT|BCHD|_chi_muc/i.test(p.split('/').pop()) && !/^HĐ ?\d|^HĐ\d|Hợp đồng/i.test(p.split('/').pop());
 async function napHoaDon(o) {
   o.innerHTML = '<div class="loading">Đang tải danh sách hóa đơn…</div>';
-  try { const r = await api('tcHoaDon'); let cm = {}; try { cm = JSON.parse(r.chiMuc || '{}'); } catch (e) {} HDD = { ds: r.ds.map(x => ({ id: x[0], p: x[1], sua: x[2], kt: x[3] })).filter(x => laHoaDon(x.p)), cm }; }
-  catch (e) { o.innerHTML = '<div class="empty">⚠️ ' + esc(e.message) + '</div>'; return; }
+  const nhan = r => { let cm = {}; try { cm = JSON.parse(r.chiMuc || '{}'); } catch (e) {} HDD = { ds: r.ds.map(x => ({ id: x[0], p: x[1], sua: x[2] })).filter(x => laHoaDon(x.p)), cm: HDchay && HDD ? HDD.cm : cm, t: r.t }; };
+  try { nhan(await api('tcHoaDon')); } catch (e) { o.innerHTML = '<div class="empty">⚠️ ' + esc(e.message) + '</div>'; return; }
   veHoaDon(o); docThem();
+  if (Date.now() - (HDD.t || 0) > 15 * 60e3) quetLai(true);   // danh sách file cũ > 15 phút: quét lại thư mục ngầm (≈ 1 phút)
+}
+async function quetLai(ngam) {
+  const b = $('hdQuet'); if (b) { b.disabled = true; b.textContent = '⏳ Đang quét thư mục (≈ 1 phút)…'; }
+  try { const r = await api('tcQuet'); let cm = HDD.cm; HDD = { ds: r.ds.map(x => ({ id: x[0], p: x[1], sua: x[2] })).filter(x => laHoaDon(x.p)), cm, t: r.t }; const o = $('tcHD'); if (o) veHoaDon(o); docThem(); if (!ngam) toast('Đã quét lại thư mục Hóa đơn'); }
+  catch (e) { if (!ngam) toast('⚠️ ' + e.message); const b2 = $('hdQuet'); if (b2) { b2.disabled = false; b2.textContent = '↻ Quét lại thư mục'; } }
 }
 async function docThem() {   // đọc các hóa đơn chưa có trong chỉ mục (file mới / đã sửa), lưu chỉ mục lên Drive
-  if (HDchay) return; const can = HDD.ds.filter(x => !HDD.cm[x.id] || HDD.cm[x.id].s !== x.sua); if (!can.length) return;
+  if (HDchay) return; const can = HDD.ds.filter(x => !HDD.cm[x.id] || HDD.cm[x.id].s !== x.sua).sort((p, q) => ((q.p.match(/20\d\d/) || [''])[0]).localeCompare((p.p.match(/20\d\d/) || [''])[0])); if (!can.length) return;   // năm mới nhất đọc trước
   HDchay = true; let xong = 0, chuaLuu = 0; const tien = () => { const p = $('hdTien'); if (p) p.innerHTML = `Đang đọc hóa đơn mới: ${xong}/${can.length}<div class="prog"><i style="width:${xong / can.length * 100}%"></i></div>`; };
   const luu = async () => { chuaLuu = 0; try { await api('tcLuu', { noiDung: JSON.stringify(HDD.cm) }); } catch (e) {} };
   tien(); await napPdf();
@@ -664,6 +670,7 @@ function veHoaDon(o) {
   const S = (a, k) => a.reduce((s, x) => s + (+x[k] || 0), 0), ra = vnd.filter(x => x.ra), vao = vnd.filter(x => !x.ra);
   const chua = tat.filter(x => !x.doc).length;
   let h = TC_CSS + `<div class="tcw"><div class="tcbar"><h3 style="margin:0;flex:1">🧾 Hóa đơn vào – ra năm ${esc(HDnam)}</h3><label class="muted">Năm</label><select onchange="HDnam=this.value;veHoaDon()" style="padding:5px 8px;border-radius:8px;border:1px solid var(--line)">${cacNam.slice().reverse().map(n => `<option${n === HDnam ? ' selected' : ''}>${n}</option>`).join('')}</select></div>
+   <div class="muted" style="font-size:12px;margin:-4px 0 4px">Danh sách file cập nhật lúc ${HDD.t ? new Date(HDD.t).toLocaleString('vi-VN') : '—'} <button class="btn sm" id="hdQuet" onclick="quetLai()" style="margin-left:6px">↻ Quét lại thư mục</button></div>
    <div id="hdTien" class="muted" style="font-size:12.5px">${chua ? `Còn ${chua} hóa đơn chưa đọc – đang đọc tự động…` : ''}</div>
    <div class="kpis">${tile('Bán ra (chưa VAT)', fTr(S(ra, 'tien')) + ' <small>đ</small>', ra.length + ' hóa đơn · VAT ' + fT(S(ra, 'thue')) + ' đ', 'Tổng hóa đơn Vân Phong xuất cho khách trong năm')}
     ${tile('Mua vào (chưa VAT)', fTr(S(vao, 'tien')) + ' <small>đ</small>', vao.length + ' hóa đơn · VAT ' + fT(S(vao, 'thue')) + ' đ', 'Tổng hóa đơn đầu vào (nhà cung cấp, chi phí) nhận trong năm')}
