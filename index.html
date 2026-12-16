@@ -580,8 +580,8 @@ function bdThac(buoc) {   // biểu đồ thác nước: [[tên, giá trị (+/-
   const y = v => T + h - (v - mn) / (mx - mn) * h, gw = w / cot.length, bw = Math.min(56, gw * .62);
   let s = `<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-height:290px"><line x1="${L}" x2="${W - R}" y1="${y(0)}" y2="${y(0)}" stroke="#9aa7b5"/>`;
   cot.forEach((c, i) => { const x = L + gw * i + (gw - bw) / 2, a = y(Math.max(c[1], c[2])), b = y(Math.min(c[1], c[2])), mau = c[5] === 'tong' ? '#2f6fd6' : c[5] === 'tang' ? '#2e9d5e' : '#d64545';
-    s += `<rect x="${x}" y="${a}" width="${bw}" height="${Math.max(1, b - a)}" rx="2" fill="${mau}" data-hl="1" data-tip="<b>${esc(c[0])}</b><br>${c[5] === 'tong' ? '' : c[3] >= 0 ? '+' : '−'}${fT(Math.abs(c[3]))} đ${c[4] ? '<br><span style=opacity:.85>' + esc(c[4]) + '</span>' : ''}"/>`;
-    s += `<text x="${x + bw / 2}" y="${a - 4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1c2733">${c[5] === 'tong' ? '' : c[3] >= 0 ? '+' : '−'}${fTr(Math.abs(c[3]))}</text>`;
+    s += `<rect x="${x}" y="${a}" width="${bw}" height="${Math.max(1, b - a)}" rx="2" fill="${mau}" data-hl="1" data-tip="<b>${esc(c[0])}</b><br>${c[5] === 'tong' ? (c[3] < 0 ? '−' : '') : c[3] >= 0 ? '+' : '−'}${fT(Math.abs(c[3]))} đ${c[4] ? '<br><span style=opacity:.85>' + esc(c[4]) + '</span>' : ''}"/>`;
+    s += `<text x="${x + bw / 2}" y="${a - 4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1c2733">${c[5] === 'tong' ? (c[3] < 0 ? '−' : '') : c[3] >= 0 ? '+' : '−'}${fTr(Math.abs(c[3]))}</text>`;
     const tt = c[0].split(' '), m = Math.ceil(tt.length / 2); [tt.slice(0, m).join(' '), tt.slice(m).join(' ')].forEach((d, k) => { s += `<text x="${L + gw * i + gw / 2}" y="${H - B + 15 + k * 13}" text-anchor="middle" font-size="10.5" fill="#1c2733">${esc(d)}</text>`; });
     if (i < cot.length - 1) s += `<line x1="${x + bw}" x2="${x + gw}" y1="${y(c[2])}" y2="${y(c[2])}" stroke="#9aa7b5" stroke-dasharray="3 3"/>`; });
   return s + '</svg>';
@@ -659,8 +659,12 @@ function veTamTinh(o, D, ns, y, N, P) {
   // hóa đơn bán ra
   h += `<div class="tcb" style="margin-bottom:12px"><h3>Hóa đơn bán ra ${y} (1C26TVP)</h3><div style="overflow-x:auto"><table class="tct"><thead><tr><th>Số</th><th>Ngày</th><th>Khách hàng – nội dung</th><th class="s">Trước VAT</th><th class="s">VAT</th><th>Nguồn số liệu</th></tr></thead><tbody>`;
   const NG = { 'HĐ': 'File hóa đơn', BK: 'Bảng kê quý 2', SK: 'Theo tiền về trên sao kê', UT: '⚠ Ước theo tiền về', THIEU: '⚠ Chưa tìm thấy' };
-  (N.banRa || []).forEach(r => { h += `<tr><td>${r.so}</td><td>${esc(r.n)}</td><td>${esc(r.kh)}</td><td class="s">${fT(r.tien)}</td><td class="s">${fT(r.vat)}</td><td>${NG[r.nguon] || ''}</td></tr>`; });
-  h += `<tr class="tong"><td colspan="3">Cộng doanh thu (không gồm HĐ số 6 bán xe 102 tr – tính vào thu nhập khác)</td><td class="s">${fT((N.banRa || []).reduce((a, r) => a + r.tien, 0))}</td><td class="s">${fT((N.banRa || []).reduce((a, r) => a + r.vat, 0))}</td><td></td></tr></tbody></table></div></div>`;
+  const gt31 = (N.chiTiet || {})['31'] || '', so31 = (gt31.match(/(?:HĐ|hóa đơn)\s*(?:số\s*)?(\d+)/i) || [])[1], ra = (N.banRa || []).slice();
+  if (so31 && v('31') && !ra.some(r => String(r.so) === so31)) ra.push({ so: +so31, n: '', kh: gt31, tien: v('31'), vat: null, nguon: 'TNK' });
+  ra.sort((p, q) => (+p.so || 0) - (+q.so || 0));
+  NG.TNK = 'Tính vào thu nhập khác (mã 31), không tính doanh thu';
+  ra.forEach(r => { h += `<tr${r.nguon === 'TNK' ? ' style="background:#eef7fa"' : ''}><td>${r.so}</td><td>${esc(r.n)}</td><td>${esc(r.kh)}</td><td class="s">${fT(r.tien)}</td><td class="s">${fT(r.vat)}</td><td>${NG[r.nguon] || ''}</td></tr>`; });
+  h += `<tr class="tong"><td colspan="3">Cộng doanh thu${so31 && v('31') ? ` (không gồm HĐ số ${so31} – ${fTr(v('31'))} đ tính vào thu nhập khác)` : ''}</td><td class="s">${fT((N.banRa || []).reduce((a, r) => a + r.tien, 0))}</td><td class="s">${fT((N.banRa || []).reduce((a, r) => a + r.vat, 0))}</td><td></td></tr></tbody></table></div></div>`;
   h += `<div class="tcb"><div id="nhBang"></div></div></div>`;
   o.innerHTML = h; veNH(N);
 }
@@ -1063,14 +1067,15 @@ async function napKQ() {   // khung "Kết quả kinh doanh" lấy từ dữ li�
   const tam = !!N.tamTinh, nhan = tam ? `${y} (tạm tính đến ${esc(N.denNgay || '')})` : y;
   const pct = (a, b, nguoc) => a == null || !b ? '' : `<span class="${(a - b >= 0) !== !!nguoc ? 'up' : 'dn'}">${(a / b * 100).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%</span>`;   // nguoc: chi phí, nợ – tăng là xấu
   const dt = v(N, '01'), lt = v(N, '50');
+  const tnk = v(N, '31'), gtTnk = (N.chiTiet || {})['31'] || '';   // thu nhập khác (vd. bán tài sản) – không tính vào doanh thu
   let h = `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><h3 style="margin:0;flex:1">Kết quả kinh doanh ${nhan}</h3><a href="#bctc" style="font-size:13px">Xem báo cáo tài chính →</a></div>
-   <div class="kpis">${o3('Doanh thu ' + y + (tam ? ' (tạm tính)' : ''), fTr(dt || 0), '#2f6fd6', P ? 'Năm ' + (+y - 1) + ': ' + fTr(v(P, '01') || 0) + ' đ · ' + pct(dt, v(P, '01')) : '')}
+   <div class="kpis">${o3('Doanh thu ' + y + (tam ? ' (tạm tính)' : ''), fTr(dt || 0), '#2f6fd6', (P ? 'Năm ' + (+y - 1) + ': ' + fTr(v(P, '01') || 0) + ' đ · ' + pct(dt, v(P, '01')) : '') + (tnk ? `<div style="margin-top:3px"${gtTnk ? ` title="${esc(gtTnk)}"` : ''}>Chưa gồm thu nhập khác <b>${fTr(tnk)} đ</b>${gtTnk ? ' (' + esc(gtTnk.split(/[.;]/)[0]) + ')' : ''}</div>` : ''))}
     ${o3('Lãi/lỗ trước thuế', `<span class="${lt < 0 ? 'dn' : ''}">${fTr(lt || 0)}</span>`, '#166534', P ? 'Năm ' + (+y - 1) + ': ' + fTr(v(P, '50') || 0) + ' đ' : '')}
     ${o3('Nợ vay ngân hàng', fTr(no(N) || 0), '#c0392b', P ? 'Đầu năm: ' + fTr(no(P) || 0) + ' đ' : '')}
     ${o3('Hợp đồng ký năm ' + y, THR.filter(x => x.nam === y).length, 'var(--navy)', 'Giá trị: ' + fTr(THR.filter(x => x.nam === y).reduce((s, x) => s + (+String(x.giaTri || '').replace(/\D/g, '') || 0), 0)) + ' đ', 'HĐ')}</div>`;
   const K = [['Doanh thu', '01'], ['Giá vốn hàng bán', '11'], ['Lợi nhuận gộp', '20'], ['Chi phí quản lý doanh nghiệp', '24'], ['Chi phí lãi vay', '22'], ['Thu nhập khác', '31'], ['Lãi/lỗ trước thuế', '50']];
   h += `<div style="overflow-x:auto"><table class="tct"><thead><tr><th>Chỉ tiêu (đ)</th><th class="s">${nhan}</th>${P ? `<th class="s">Năm ${+y - 1}</th><th class="s">% so ${+y - 1}</th>` : ''}${P2 ? `<th class="s">Năm ${+y - 2}</th>` : ''}</tr></thead><tbody>
-   ${K.filter(k => v(N, k[1]) != null || v(P, k[1]) != null).map(k => `<tr class="${k[1] === '50' ? 'tong' : k[1] === '20' ? 'nhom' : ''}"><td>${k[0]}</td><td class="s">${fT(v(N, k[1]))}</td>${P ? `<td class="s">${fT(v(P, k[1]))}</td><td class="s">${k[1] === '50' ? '' : pct(v(N, k[1]), v(P, k[1]), ['11', '24', '22'].includes(k[1]))}</td>` : ''}${P2 ? `<td class="s">${fT(v(P2, k[1]))}</td>` : ''}</tr>`).join('')}
+   ${K.filter(k => v(N, k[1]) != null || v(P, k[1]) != null).map(k => `<tr class="${k[1] === '50' ? 'tong' : k[1] === '20' ? 'nhom' : ''}"><td>${k[0]}${k[1] === '31' && gtTnk ? `<div class="muted" style="font-size:12px;max-width:520px">${y}: ${esc(gtTnk)} · không tính vào doanh thu</div>` : ''}</td><td class="s">${fT(v(N, k[1]))}</td>${P ? `<td class="s">${fT(v(P, k[1]))}</td><td class="s">${k[1] === '50' ? '' : pct(v(N, k[1]), v(P, k[1]), ['11', '24', '22'].includes(k[1]))}</td>` : ''}${P2 ? `<td class="s">${fT(v(P2, k[1]))}</td>` : ''}</tr>`).join('')}
    <tr class="nhom"><td>Nợ vay ngân hàng cuối kỳ</td><td class="s">${fT(no(N))}</td>${P ? `<td class="s">${fT(no(P))}</td><td class="s">${pct(no(N), no(P), 1)}</td>` : ''}${P2 ? `<td class="s">${fT(no(P2))}</td>` : ''}</tr></tbody></table></div>
    ${tam ? '<div class="muted" style="font-size:12px;margin-top:6px">Năm ' + y + ' chưa có báo cáo tài chính: số tạm tính theo hóa đơn vào – ra và sao kê ngân hàng (xem ghi chú ở mục Báo cáo tài chính).</div>' : ''}`;
   o2.innerHTML = h;
