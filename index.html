@@ -595,6 +595,7 @@ async function napBCTC(o) {
 }
 function veBCTC(o) {
   o = o || $('tcBC'); const D = BC.du, ns = Object.keys(D.nam).sort(), y = BCnam, N = D.nam[y], P = D.nam[String(+y - 1)];
+  if (N.tamTinh) return veTamTinh(o, D, ns, y, N, P);
   const v = (k, ma, n) => ((n || N)[k] || {})[ma], vp = (k, ma) => P ? (P[k] || {})[ma] : null;
   const dt = v('B02', '01'), ln = v('B02', '60'), gop = v('B02', '20'), ts = v('B01', '200'), tien = v('B01', '110');
   const link = id => id ? `<a href="#" onclick="moTep('${id}');return false">📄 Mở báo cáo tài chính năm ${y} (bản nộp thuế)</a>` : '';
@@ -612,7 +613,7 @@ function veBCTC(o) {
    <div class="tcb"><h3>Cơ cấu tài sản 31/12/${y}</h3>${bdTron([['Tiền', v('B01', '110'), 'Tiền mặt, tiền gửi'], ['Phải thu khách hàng & khác', v('B01', '130')], ['Hàng tồn kho', v('B01', '140')], ['Tài sản cố định (còn lại)', v('B01', '150')], ['Đầu tư tài chính', v('B01', '120')], ['Tài sản khác', v('B01', '180'), 'VAT được khấu trừ, chi phí trả trước']], [fTr(ts), 'tổng tài sản'])}</div>
    <div class="tcb"><h3>Nguồn vốn 31/12/${y}</h3>${bdTron([['Vốn góp chủ sở hữu', v('B01', '411')], ['Lợi nhuận chưa phân phối', Math.max(0, v('B01', '417') || 0)], ['Phải trả người bán', v('B01', '311')], ['Vay & nợ thuê tài chính', v('B01', '316')], ['Thuế phải nộp', v('B01', '313')], ['Nợ khác', (v('B01', '312') || 0) + (v('B01', '314') || 0) + (v('B01', '315') || 0)]], [fTr(v('B01', '500')), 'tổng nguồn vốn'])}</div>
    <div class="tcb"><h3>Dòng tiền năm ${y}</h3>${bdCot(['Kinh doanh', 'Đầu tư', 'Tài chính', 'Tăng/giảm trong năm'], [{ ten: 'Lưu chuyển tiền', mau: '#16a2b8', ds: [v('B03', '20'), v('B03', '30'), v('B03', '40'), v('B03', '50')] }])}<div class="muted" style="font-size:12px">Tiền đầu năm ${fT(v('B03', '60'))} đ → cuối năm ${fT(v('B03', '70'))} đ</div></div>
-   <div class="tcb"><h3>Tài sản – Nợ – Vốn chủ qua các năm</h3>${bdCot(nhan, [{ ten: 'Tổng tài sản', mau: '#2f6fd6', ds: g('B01', '200') }, { ten: 'Nợ phải trả', mau: '#c0392b', ds: g('B01', '300') }, { ten: 'Vốn chủ sở hữu', mau: '#2e9d5e', ds: g('B01', '400'), line: true }])}</div></div>`;
+   <div class="tcb"><h3>Tài sản – Nợ – Vốn chủ qua các năm</h3>${bdCot(nhan, [{ ten: 'Tổng tài sản', mau: '#2f6fd6', ds: g('B01', '200') }, { ten: 'Nợ phải trả (nợ người bán + vay NH + thuế…)', mau: '#c0392b', ds: g('B01', '300'), chu: ns.map(n => { const b = D.nam[n].B01 || {}; return b['300'] == null ? '' : 'Phải trả người bán ' + fTr(b['311'] || 0) + ' · Vay ngân hàng ' + fTr(b['316'] || 0) + ' · Thuế ' + fTr(b['313'] || 0) + ' · Khác ' + fTr((b['300'] || 0) - (b['311'] || 0) - (b['316'] || 0) - (b['313'] || 0)); }) }, { ten: 'Vốn chủ sở hữu', mau: '#2e9d5e', ds: g('B01', '400'), line: true }])}</div></div>`;
   // bảng chữ: B02 / B01 / B03
   const TEN = { B02: 'Kết quả hoạt động kinh doanh (B02-DNN)', B01: 'Tình hình tài chính – Bảng cân đối (B01a-DNN)', B03: 'Lưu chuyển tiền tệ (B03-DNN)' };
   h += `<div class="tcb"><div class="tcbar"><div class="seg">${['B02', 'B01', 'B03'].map(k => `<button class="${k === BCbang ? 'on' : ''}" onclick="BCbang='${k}';veBCTC()">${TEN[k].split(' (')[0]}</button>`).join('')}</div><label class="muted" style="font-size:12.5px"><input type="checkbox" ${BC0 ? 'checked' : ''} onchange="BC0=this.checked;veBCTC()"> hiện cả chỉ tiêu bằng 0</label><span style="flex:1"></span><span class="muted" style="font-size:12px">Di chuột vào tên chỉ tiêu để xem giải thích</span></div>
@@ -621,6 +622,57 @@ function veBCTC(o) {
     const dam = /^[IVX]+\.|TỔNG|^Lưu chuyển|^Lợi nhuận|^Tiền và tương đương/i.test(c.ten) || ['10', '20', '30', '50', '60', '200', '500', '300', '400'].includes(c.ma);
     h += `<tr class="${['200', '500'].includes(c.ma) || (BCbang === 'B02' && c.ma === '60') ? 'tong' : dam ? 'nhom' : ''}"><td><span data-tip="<b>${esc(c.ten)}</b> (mã ${c.ma})<br>${esc(c.gt || '')}">${esc(c.ten)}</span></td><td>${c.ma}</td><td class="s">${a == null ? '—' : fT(a)}</td><td class="s">${b == null ? '—' : fT(b)}</td><td class="s">${a != null && b != null && b !== 0 ? doi(a, b).replace(' so với năm trước', '') : ''}</td></tr>`; });
   h += `</tbody></table></div><div class="muted" style="font-size:12px;margin-top:6px">${esc(D.ghiChu || '')} Đơn vị: đồng.</div></div></div>`;
+  o.innerHTML = h;
+}
+
+/* ===== NĂM CHƯA CÓ BCTC: TẠM TÍNH TỪ HÓA ĐƠN + SAO KÊ ===== */
+let NHloc = { thang: '', tk: '', l: '', tim: '' };
+function veTamTinh(o, D, ns, y, N, P) {
+  const v = ma => (N.B02 || {})[ma], vp = ma => P ? (P.B02 || {})[ma] : null, NH = N.nganHang || { thang: [], gd: [], tep: {} }, NO = N.no || {};
+  const dt = v('01'), gop = v('20'), lt = v('50'), thuKH = (NH.nhom || {})['Khách trả tiền'] || 0, duNH = NH.thang.length ? NH.thang[NH.thang.length - 1].du : 0;
+  const tip = ma => esc((N.chiTiet || {})[ma] || '');
+  let h = TC_CSS + `<div class="tcw"><div class="tcbar"><h3 style="margin:0;flex:1">📈 Năm ${y} – <span style="color:#d97706">tạm tính đến ${esc(N.denNgay || '')}</span> (chưa có BCTC)</h3><label class="muted">Năm</label><select onchange="BCnam=this.value;veBCTC()" style="padding:5px 8px;border-radius:8px;border:1px solid var(--line)">${ns.slice().reverse().map(n => `<option${n === y ? ' selected' : ''}>${n}${D.nam[n].tamTinh ? ' (tạm tính)' : ''}</option>`).join('')}</select></div>
+   <div style="background:#fff8e6;border:1px solid #f5d48a;border-radius:10px;padding:8px 12px;font-size:12.5px;line-height:1.55">${(N.ghiChu || []).map(x => '⚠️ ' + esc(x)).join('<br>')}</div>
+   <div class="kpis">${tile('Doanh thu (tạm tính)', fTr(dt) + ' <small>đ</small>', doi(dt, vp('01')), (N.chiTiet || {})['01'])}
+    ${tile('Lợi nhuận gộp', fTr(gop) + ' <small>đ</small>', dt ? 'Biên lãi gộp ' + (gop / dt * 100).toFixed(1) + '%' : '', (N.chiTiet || {})['11'])}
+    ${tile('Lãi/lỗ trước thuế', `<span class="${lt < 0 ? 'dn' : ''}">${fTr(lt)}</span> <small>đ</small>`, 'Năm trước: ' + fTr(vp('50') || 0) + ' đ', 'Tạm tính, chưa có khấu hao TSCĐ, giá trị còn lại xe đã bán, chi phí tháng 12')}
+    ${tile('Tiền khách trả về NH', fTr(thuKH) + ' <small>đ</small>', 'T1–T' + (+(NH.thang.slice(-1)[0] || {}).t || ''), 'Tiền khách hàng chuyển vào 2 tài khoản (gồm cả thu nợ hóa đơn năm 2025: Đại Dương, Tramina…)')}
+    ${tile('Nợ vay ngân hàng', fTr(NO.cuoi || 0) + ' <small>đ</small>', 'Đầu năm ' + fTr(NO.dauNam || 0) + ' · đã trả gốc ' + fTr((NO.dauNam || 0) - (NO.cuoi || 0)), NO.ghi)}
+    ${tile('Số dư 2 TK ngân hàng', fTr(duNH) + ' <small>đ</small>', 'cuối tháng ' + ((NH.thang.slice(-1)[0] || {}).t || ''), 'BIDV 2170497373 + TPBank 05557242101 theo sao kê')}</div>`;
+  const K = [['Doanh thu', '01', '#2f6fd6'], ['Giá vốn', '11', '#e08a1e'], ['Chi phí quản lý', '24', '#8e44ad'], ['Lãi vay', '22', '#c0392b'], ['Thu nhập khác', '31', '#16a2b8'], ['Lãi/lỗ trước thuế', '50', '#2e9d5e']];
+  const thg = NH.thang.map(t => 'T' + (+t.t));
+  h += `<div class="tcg"><div class="tcb"><h3>So sánh ${+y - 1} – ${y} (tạm tính)</h3>${bdCot(K.map(k => k[0]), [{ ten: 'Năm ' + (+y - 1), mau: '#9aa7b5', ds: K.map(k => vp(k[1]) ?? 0) }, { ten: 'Năm ' + y + ' (tạm tính)', mau: '#2f6fd6', ds: K.map(k => v(k[1]) ?? 0), chu: K.map(k => (N.chiTiet || {})[k[1]] || '') }])}</div>
+   <div class="tcb"><h3>Từ doanh thu đến lãi/lỗ ${y}</h3>${bdThac([['Doanh thu', dt, 'tong', (N.chiTiet || {})['01']], ['Giá vốn', -(v('11') || 0), 0, (N.chiTiet || {})['11']], ['Chi phí quản lý', -(v('24') || 0), 0, (N.chiTiet || {})['24']], ['Lãi vay', -(v('22') || 0) + (v('21') || 0), 0, (N.chiTiet || {})['22']], ['Bán xe', v('40') || 0, 0, (N.chiTiet || {})['31']], ['Lãi/lỗ trước thuế', lt, 'tong', 'Tạm tính']])}</div>
+   <div class="tcb"><h3>Cơ cấu chi phí ${y}</h3>${bdTron(Object.entries(N.chiPhi || {}).map(([k, x]) => [k, x]), null)}</div>
+   <div class="tcb"><h3>Tiền vào – ra ngân hàng theo tháng ${y}</h3>${bdCot(thg, [{ ten: 'Tiền vào', mau: '#2e9d5e', ds: NH.thang.map(t => t.thu) }, { ten: 'Tiền ra', mau: '#d64545', ds: NH.thang.map(t => t.chi) }])}<div class="muted" style="font-size:12px">Gồm cả tiền chuyển qua lại với anh Bình (tạm ứng / hoàn ứng). Bấm vào bảng giao dịch bên dưới để xem chi tiết.</div></div>
+   <div class="tcb"><h3>Nợ vay ngân hàng ${y}</h3>${bdCot((NO.thang || []).map(t => 'T' + (+t.t)), [{ ten: 'Trả gốc', mau: '#2f6fd6', ds: (NO.thang || []).map(t => t.goc) }, { ten: 'Trả lãi', mau: '#e08a1e', ds: (NO.thang || []).map(t => t.lai) }, { ten: 'Dư nợ còn lại', mau: '#c0392b', ds: (NO.thang || []).map(t => t.con), line: true }])}<div class="muted" style="font-size:12px">${esc(NO.khoan || '')}. ${esc(NO.ghi || '')}</div></div>
+   <div class="tcb"><h3>Dòng tiền theo nhóm ${y}</h3>${bdTron(Object.entries(NH.nhom || {}).filter(([k]) => !/Lãi tiền gửi/.test(k)).sort((p, q) => q[1] - p[1]).map(([k, x]) => [k, x]), null)}</div></div>`;
+  // bảng kết quả kinh doanh 2026 vs 2025
+  h += `<div class="tcb" style="margin-bottom:12px"><h3>Kết quả kinh doanh ${y} (tạm tính) so với ${+y - 1}</h3><div style="overflow-x:auto"><table class="tct"><thead><tr><th>Chỉ tiêu</th><th>Mã</th><th class="s">Năm ${y} (tạm tính)</th><th class="s">Năm ${+y - 1}</th><th class="s">Tăng/giảm</th></tr></thead><tbody>`;
+  D.chiTieu.B02.forEach(c => { const a = v(c.ma), b = vp(c.ma); if (!a && !b) return; const dam = ['10', '20', '30', '50', '60'].includes(c.ma);
+    h += `<tr class="${c.ma === '50' ? 'tong' : dam ? 'nhom' : ''}"><td><span data-tip="<b>${esc(c.ten)}</b> (mã ${c.ma})<br>${esc(c.gt || '')}${(N.chiTiet || {})[c.ma] ? '<br><br><b>Năm ' + y + ':</b> ' + tip(c.ma) : ''}">${esc(c.ten)}</span></td><td>${c.ma}</td><td class="s">${a == null ? '—' : fT(a)}</td><td class="s">${b == null ? '—' : fT(b)}</td><td class="s">${a != null && b ? doi(a, b).replace(' so với năm trước', '') : ''}</td></tr>`; });
+  h += `<tr class="nhom"><td><span data-tip="${esc(NO.ghi || '')}">Nợ vay ngân hàng cuối kỳ</span></td><td>316</td><td class="s">${fT(NO.cuoi)}</td><td class="s">${fT(P && P.B01 ? P.B01['316'] : null)}</td><td class="s">${P && P.B01 && P.B01['316'] ? doi(NO.cuoi, P.B01['316']).replace(' so với năm trước', '') : ''}</td></tr>`;
+  h += `</tbody></table></div></div>`;
+  // hóa đơn bán ra
+  h += `<div class="tcb" style="margin-bottom:12px"><h3>Hóa đơn bán ra ${y} (1C26TVP)</h3><div style="overflow-x:auto"><table class="tct"><thead><tr><th>Số</th><th>Ngày</th><th>Khách hàng – nội dung</th><th class="s">Trước VAT</th><th class="s">VAT</th><th>Nguồn số liệu</th></tr></thead><tbody>`;
+  const NG = { 'HĐ': 'File hóa đơn', BK: 'Bảng kê quý 2', SK: 'Theo tiền về trên sao kê', UT: '⚠ Ước theo tiền về', THIEU: '⚠ Chưa tìm thấy' };
+  (N.banRa || []).forEach(r => { h += `<tr><td>${r.so}</td><td>${esc(r.n)}</td><td>${esc(r.kh)}</td><td class="s">${fT(r.tien)}</td><td class="s">${fT(r.vat)}</td><td>${NG[r.nguon] || ''}</td></tr>`; });
+  h += `<tr class="tong"><td colspan="3">Cộng doanh thu (không gồm HĐ số 6 bán xe 102 tr – tính vào thu nhập khác)</td><td class="s">${fT((N.banRa || []).reduce((a, r) => a + r.tien, 0))}</td><td class="s">${fT((N.banRa || []).reduce((a, r) => a + r.vat, 0))}</td><td></td></tr></tbody></table></div></div>`;
+  h += `<div class="tcb"><div id="nhBang"></div></div></div>`;
+  o.innerHTML = h; veNH(N);
+}
+function veNH(N) {
+  const NH = N.nganHang, o = $('nhBang'); if (!o) return; const L = NHloc;
+  const loai = [...new Set(NH.gd.map(g => g.l))].sort(), tks = [...new Set(NH.gd.map(g => g.tk))];
+  const ds = NH.gd.filter(g => (!L.thang || g.n.slice(3, 5) === L.thang) && (!L.tk || g.tk === L.tk) && (!L.l || g.l === L.l) && (!L.tim || (g.dg + ' ' + g.l).toLowerCase().includes(L.tim.toLowerCase())));
+  const sel = (k, opts, ten) => `<select onchange="NHloc.${k}=this.value;veNH(BC.du.nam[BCnam])" style="padding:5px 8px;border-radius:8px;border:1px solid var(--line)"><option value="">${ten}</option>${opts.map(x => `<option value="${esc(x[0])}"${L[k] === x[0] ? ' selected' : ''}>${esc(x[1])}</option>`).join('')}</select>`;
+  const tepId = f => BC.map[NH.tep[f]];
+  let h = `<div class="tcbar"><h3 style="margin:0;flex:1">Giao dịch ngân hàng (sao kê)</h3>${sel('thang', NH.thang.map(t => [t.t, 'Tháng ' + (+t.t)]), 'Cả năm')}${sel('tk', tks.map(x => [x, x]), 'Cả 2 tài khoản')}${sel('l', loai.map(x => [x, x]), 'Mọi loại')}<input placeholder="Tìm nội dung…" value="${esc(L.tim)}" onchange="NHloc.tim=this.value;veNH(BC.du.nam[BCnam])" style="padding:5px 8px;border-radius:8px;border:1px solid var(--line)"></div>
+   <div style="font-size:12.5px;margin-bottom:6px">Sao kê: ${Object.keys(NH.tep).sort().map(k => { const id = tepId(k); return id ? `<a href="#" onclick="moTep('${id}');return false">${k.replace('-', ' T').replace('TPB', 'TPBank')}</a>` : k; }).join(' · ')}</div>
+   <div style="overflow-x:auto;max-height:560px;overflow-y:auto"><table class="tct"><thead><tr><th>Ngày</th><th>Tài khoản</th><th>Loại</th><th>Nội dung</th><th class="s">Tiền vào</th><th class="s">Tiền ra</th><th></th></tr></thead><tbody>`;
+  ds.forEach(g => { const id = tepId(g.f); h += `<tr><td>${esc(g.n)}</td><td style="white-space:nowrap">${esc(g.tk.split(' ')[0])}</td><td style="white-space:nowrap">${esc(g.l)}</td><td>${esc(g.dg)}</td><td class="s" style="color:#1f9d55">${g.thu ? fT(g.thu) : ''}</td><td class="s" style="color:#d64545">${g.chi ? fT(g.chi) : ''}</td><td>${id ? `<a href="#" onclick="moTep('${id}');return false" title="Mở sao kê">📄</a>` : ''}</td></tr>`; });
+  const tv = ds.reduce((a, g) => a + g.thu, 0), tr = ds.reduce((a, g) => a + g.chi, 0);
+  h += `<tr class="tong"><td colspan="4">Cộng ${ds.length} giao dịch</td><td class="s">${fT(tv)}</td><td class="s">${fT(tr)}</td><td></td></tr></tbody></table></div>`;
   o.innerHTML = h;
 }
 
