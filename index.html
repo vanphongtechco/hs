@@ -926,12 +926,38 @@ async function napHan(ds, tien = 'han_') {   // điền hạn thanh toán cho c�
   for (const x of ds) { const e = () => document.getElementById(tien + x.id); if (!e()) continue; const kq = await hanTT(x); if (e()) e().innerHTML = veHan(kq); }
 }
 /* ===== TỔNG HỢP HỢP ĐỒNG ===== */
-let TH = null, THL = { tu: '', den: '', ss: '' };   // xem từ năm – đến năm, so sánh với năm (giống trang Tổng quan khcn)
+let TH = null, THL = { tu: '', den: '', ss: '' }, THR = [];
+/* File hợp đồng trong thư mục: tên bắt đầu "HĐ-", "HĐ_", "HĐ15-…" (không tính "Mẫu HĐ…", hóa đơn "HDGTGT…", file tạm).
+   Mỗi hợp đồng lấy bản PDF (ưu tiên bản ký); chưa có PDF thì lấy bản Word (bản thảo). */
+function fileHD(tep) {
+  const t = f => boDau(f.ten).toLowerCase();
+  const ds = (tep || []).filter(f => /^hd\d*[-_ ]/.test(t(f)) && !/can xoa|^~|\.tmp$/.test(t(f)) && /\.(pdf|docx?)$/i.test(f.ten));
+  const khoa = f => { const a = t(f), m = a.match(/^hd-(\d{4})-[a-z]+_(\d+)/) || a.match(/^hd(\d+)-(\d{4})/); if (m) return m[1] + '/' + m[2];
+    return a.replace(/\.[a-z0-9]+$/, '').replace(/-?\(\d{1,2}\.\d{1,2}\.\d{4}\)/g, '').replace(/\s*-\s*copy$/, '').replace(/-v\d+$/, '').replace(/_(ban_ky|ky_dong_dau|scan|ban_goc|ban_chinh|ban_nhap|chi_ky|chua_dong_dau)(_.*)?$/, '').replace(/[-_\s]+$/, ''); };
+  const diem = f => (/\.pdf$/i.test(f.ten) ? 4 : /\.docx$/i.test(f.ten) ? 2 : 1) + (/ban_ky|ky_dong_dau|ban_goc/.test(t(f)) ? 1 : 0) - (/ban_nhap/.test(t(f)) ? 3 : 0);
+  const g = {}; ds.forEach(f => { const k = khoa(f), a = g[k]; if (!a || diem(f) > diem(a) || (diem(f) === diem(a) && (f.sua || 0) > (a.sua || 0))) g[k] = f; });
+  return Object.values(g).map(f => ({ id: f.id, file: f.ten, ten: tenHD(f.ten), nhap: !/\.pdf$/i.test(f.ten) }))
+    .sort((a, b) => a.file.localeCompare(b.file, 'vi', { numeric: true }));
+}
+function tenHD(file) {   // tên hợp đồng đọc từ tên file
+  let s = file.replace(/\.[A-Za-z0-9]+$/, '').replace(/-?\(\d{1,2}\.\d{1,2}\.\d{4}\)/g, '').replace(/\s*-\s*Copy$/i, '').replace(/_(ban_ky|ky_dong_dau|scan|ban_goc|ban_chinh|ban_nhap|chi_ky|chua_dong_dau)\b.*$/i, '').replace(/[-_\s]+$/, '');
+  const m = s.match(/^H[DĐ]-(\d{4})-[A-Za-z]+_(\d+)-([^-]+)-(.+)$/i);
+  if (m) return `HĐ ${m[2]}/${m[1]} · ${m[4].replace(/_/g, ' ').replace(/^HD(MB|KT|DV|NT|TV|LD)\b/i, (x, y) => 'HĐ' + y.toUpperCase())} · ${m[3].replace(/_/g, ' ')}`;
+  return s.replace(/_/g, ' ').replace(/^HD/i, 'HĐ');
+}
+async function napFileHD(ds, bao) {   // đọc danh sách file của từng thư mục HĐ (có nhớ tạm), tìm file hợp đồng
+  const hang = ds.filter(x => !x.hdF || !ST.cache['hd/' + x.id]); let n = 0; const tong = hang.length;
+  await Promise.all([1, 2, 3, 4].map(async () => { while (hang.length) { const x = hang.shift();
+    try { x.hdF = fileHD((await layDS(x.id)).tep); x.hdL = 0; } catch (e) { x.hdF = x.fileHD ? [{ id: x.fileHD.id, file: x.fileHD.ten || x.ten, ten: tenHD(x.fileHD.ten || x.ten), nhap: !/\.pdf$/i.test(x.fileHD.ten || '') }] : []; x.hdL = 1; }
+    if (bao) bao(++n + '/' + tong); } }));
+}   // xem từ năm – đến năm, so sánh với năm (giống trang Tổng quan khcn)
 async function trangTongHop(moi) {
   if (!TH || moi) $('main').innerHTML = '<div class="loading">Đang tổng hợp hợp đồng… <span id="thDem"></span></div>';
   const t0 = Date.now(), dem = setInterval(() => { const e = document.getElementById('thDem'); if (e) e.textContent = Math.round((Date.now() - t0) / 1000) + ' giây'; else clearInterval(dem); }, 1000);
   try { if (!TH || moi) { TT = null; const [a, b] = await Promise.all([api('tongHop', moi ? { moi: 1 } : undefined), api('thanhToan', moi ? { moi: 1 } : undefined).catch(() => null)]); TH = a.ds; TH_T = a.t || Date.now(); TT = b; } else if (!TT) TT = await api('thanhToan').catch(() => null); }
   catch (e) { clearInterval(dem); $('main').innerHTML = '<div class="empty">⚠️ ' + esc(e.message) + ' <button class="btn sm" onclick="trangTongHop(1)">Thử lại</button></div>'; return; }
+  if (moi) (TH || []).forEach(x => delete ST.cache['hd/' + x.id]);   // làm mới: đọc lại danh sách file trong từng thư mục
+  await napFileHD(TH || [], n => { const e = document.getElementById('thDem'); if (e) e.textContent = '· tìm file hợp đồng ' + n; });
   clearInterval(dem);
   if (location.hash.slice(1) !== 'tonghop') return;
   try { veTongHop(); } catch (e) { $('main').innerHTML = '<div class="empty">⚠️ Lỗi hiển thị: ' + esc(e.message) + ' <button class="btn sm" onclick="trangTongHop(1)">Thử lại</button></div>'; console.error(e); }
@@ -940,21 +966,32 @@ async function trangTongHop(moi) {
 let TH_T = 0, THN = false;
 async function capNhatNgam() {
   THN = true; const nhan = document.getElementById('thNgam'); if (nhan) nhan.style.display = '';
-  try { const [a, b] = await Promise.all([api('tongHop', { moi: 1 }), api('thanhToan', { moi: 1 }).catch(() => null)]); TH = a.ds; TH_T = a.t || Date.now(); if (b) TT = b; if (location.hash.slice(1) === 'tonghop' && $('mdl').classList.contains('hide')) veTongHop(); }
+  try { const [a, b] = await Promise.all([api('tongHop', { moi: 1 }), api('thanhToan', { moi: 1 }).catch(() => null)]); TH = a.ds; TH_T = a.t || Date.now(); if (b) TT = b; await napFileHD(TH); if (location.hash.slice(1) === 'tonghop' && $('mdl').classList.contains('hide')) veTongHop(); }
   catch (e) {} finally { THN = false; const n2 = document.getElementById('thNgam'); if (n2) n2.style.display = 'none'; }
 }
 function veTongHop() {
-  const ds = (TH || []).filter(x => !/can xoa/i.test(boDau(x.ten)) && !/^H[ĐD]_105_2026/i.test(x.ten))   /* HĐ 105 đã gộp vào HĐ 110 (06/12/2026) */ /* thư mục HĐ đã đánh dấu (can xoa) không tính */;
+  const tm = (TH || []).filter(x => !/can xoa/i.test(boDau(x.ten)) && !/^H[ĐD]_105_2026/i.test(x.ten))   /* HĐ 105 đã gộp vào HĐ 110 (06/12/2026) */ /* thư mục HĐ đã đánh dấu (can xoa) không tính */;
+  // mỗi dòng là 1 hợp đồng (1 file HĐ); thư mục không có file hợp đồng thì không tính. Giá trị, đối tác, tình trạng lấy theo thư mục (ghi ở dòng đầu)
+  const ds = [], boQua = [];
+  tm.forEach(x => { const f = x.hdF || []; if (!f.length && !x.hdL) { boQua.push(x); return; }
+    (f.length ? f : [null]).forEach((c, i) => ds.push(Object.assign({}, x, { hd: c, dau: i === 0, k: x.id + (i ? '_' + i : ''), giaTri: i ? '' : x.giaTri }))); });
+  THR = ds;
   const namS = [...new Set(ds.map(x => x.nam).filter(Boolean))].sort(), nMax = namS[namS.length - 1] || '', nMin = namS[0] || '';
   if (!THL.tu || !namS.includes(THL.tu)) THL.tu = nMax; if (!THL.den || !namS.includes(THL.den)) THL.den = nMax;
   if (THL.tu > THL.den) [THL.tu, THL.den] = [THL.den, THL.tu];
   const trong = x => x.nam >= THL.tu && x.nam <= THL.den, kyTen = THL.tu === THL.den ? 'năm ' + THL.tu : THL.tu + '–' + THL.den;
   const soTien = v => +String(v || '').replace(/\D/g, '') || 0, fTien = n => n.toLocaleString('vi-VN'), gt = x => soTien(x.giaTri), cong = a => a.reduce((s, x) => s + gt(x), 0);
   const ngKy = x => x.ngayKy ? x.ngayKy.split('/').reverse().join('') : '9' + x.nam;
-  const xep = (a, b) => ngKy(a).localeCompare(ngKy(b)) || a.ten.localeCompare(b.ten, 'vi', { numeric: true });   // theo ngày ký, HĐ chưa có ngày ký xếp cuối
+  const tenR = x => x.hd ? x.hd.ten : x.ten;
+  const xep = (a, b) => ngKy(a).localeCompare(ngKy(b)) || tenR(a).localeCompare(tenR(b), 'vi', { numeric: true });   // theo ngày ký, HĐ chưa có ngày ký xếp cuối
   const pv = ds.filter(trong).sort(xep), loc = pv;
   const st = x => trangThai(x), dang = ds.filter(x => st(x) === 0 || st(x) === 1).sort(xep), cho = ds.filter(x => st(x) === 2).sort(xep), chuaXong = ds.filter(x => st(x) < 4).sort(xep), xongK = pv.filter(x => st(x) === 4);
-  const tenNgan = x => { const m = boDau(x.ten).match(/^H[DĐ]_(\d+)/i); return m ? 'HĐ ' + m[1] + (x.doiTac ? ' · ' + rutGon(x.doiTac) : '') : x.ten.length > 30 ? x.ten.slice(0, 29) + '…' : x.ten; };
+  const tenNgan = x => { const t = tenR(x), m = t.match(/^HĐ (\d+)\/\d{4}/) || boDau(x.ten).match(/^H[DĐ]_(\d+)/i); return m ? 'HĐ ' + m[1] + (x.doiTac ? ' · ' + rutGon(x.doiTac) : '') : t.length > 30 ? t.slice(0, 29) + '…' : t; };
+  // ô tên hợp đồng: bấm tên để xem file trên web; ⬇ tải về; 💰 thanh toán; 📁 thư mục
+  const oHD = (x, ngan) => { const c = x.hd, tt = `<a href="#" title="Thanh toán của hợp đồng" style="text-decoration:none;font-weight:400" onclick="moThanhToan('${x.id}');return false">💰</a> <a href="#hd/${x.id}" title="Xem tất cả file trong thư mục: ${esc(x.ten)}" style="text-decoration:none;font-weight:400">📁</a>`;
+    if (!c) return `<span style="font-weight:600">${esc(ngan ? tenNgan(x) : x.ten)}</span> <span class="muted" style="font-size:11.5px">(chưa đọc được file)</span> ${tt}`;
+    return `<a href="#" title="Xem trên web: ${esc(c.file)}" onclick="moTep('${c.id}');return false">📄 ${esc(ngan ? tenNgan(x) : c.ten)}</a>${c.nhap ? ' <span class="badge" style="background:#fff4e5;color:#b45309" title="Chưa có bản PDF ký, đang dùng bản Word">bản thảo Word</span>' : ''}
+     <span style="white-space:nowrap;font-size:12.5px"><a href="#" style="font-weight:400" onclick="moTep('${c.id}');return false">👁 Xem</a> · <a href="#" style="font-weight:400" title="Tải file về máy" onclick="taiTep('${c.id}');return false">⬇ Tải</a> · ${tt}</span>`; };
   const opt = (v, co0) => (co0 ? `<option value="">— không —</option>` : '') + namS.slice().reverse().map(n => `<option ${n === v ? 'selected' : ''}>${esc(n)}</option>`).join('');
   const sel = 'style="padding:5px 8px;border-radius:8px;border:1px solid var(--line);font:inherit;font-size:13.5px"';
   const tg = TH_T ? new Date(TH_T) : null, tgS = tg ? tg.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' }) + ' ' + tg.toTimeString().slice(0, 5) : '';
@@ -974,7 +1011,7 @@ function veTongHop() {
    ${o('Hoàn thành ' + kyTen, d(xongK.length), '#166534', `Giá trị: <b>${fTr(cong(xongK))} đ</b>`, pv.length ? `<div class="prog" style="margin-top:8px"><i style="width:${Math.round(xongK.length / pv.length * 100)}%;background:#1f9d55"></i></div><div class="s">${Math.round(xongK.length / pv.length * 100)}% số HĐ ${kyTen}</div>` : '')}</div>`;
   // 3 biểu đồ tròn
   const nhom = (a, f) => { const m = {}; a.forEach(x => { const k = f(x) || '—'; m[k] = (m[k] || 0) + gt(x); }); let r = Object.entries(m).sort((p, q) => q[1] - p[1]); if (r.length > 10) r = r.slice(0, 9).concat([['Khác (' + (r.length - 9) + ')', r.slice(9).reduce((s, x) => s + x[1], 0)]]); return r; };
-  const theoHD = pv.filter(x => gt(x) > 0).sort((a, b) => gt(b) - gt(a)).map(x => [tenNgan(x), gt(x), x.ten]); let hd10 = theoHD; if (hd10.length > 10) hd10 = hd10.slice(0, 9).concat([['Khác (' + (hd10.length - 9) + ' HĐ)', hd10.slice(9).reduce((s, x) => s + x[1], 0)]]);
+  const theoHD = pv.filter(x => gt(x) > 0).sort((a, b) => gt(b) - gt(a)).map(x => [tenNgan(x), gt(x), tenR(x)]); let hd10 = theoHD; if (hd10.length > 10) hd10 = hd10.slice(0, 9).concat([['Khác (' + (hd10.length - 9) + ' HĐ)', hd10.slice(9).reduce((s, x) => s + x[1], 0)]]);
   const tt = TTHAI.map((t, i) => [t[0], pv.filter(x => st(x) === i).length]);
   const khong = pv.filter(x => !gt(x)).length;
   h += `<div class="tcg"><div class="tcb"><h3>Giá trị hợp đồng ${kyTen}</h3>${bdTron(hd10, null)}${khong ? `<div class="muted" style="font-size:12px;margin-top:6px">Chưa ghi giá trị: ${khong} HĐ</div>` : ''}</div>
@@ -987,18 +1024,19 @@ function veTongHop() {
     return ve ? `<span style="font-size:12px">tạm ứng ${fTr(ve)} đ</span>` : '<span class="muted" style="font-size:12px">chưa trả</span>'; };
   const buoc = x => { const i = st(x); return thanh((i + 1) / 5 * 100, TTHAI[i][2], `${i + 1}/5 ${TTHAI[i][0].toLowerCase()}`); };
   h += `<div class="tcb" style="margin-bottom:12px"><h3>Hợp đồng chưa hoàn thành (${chuaXong.length}) <span class="muted" style="font-size:12px;font-weight:400">· mọi năm</span></h3><div style="overflow-x:auto"><table class="tct"><thead><tr><th>Hợp đồng</th><th>Đối tác</th><th class="s">Giá trị HĐ (đ)</th><th>Ngày ký</th><th>Tiến trình</th><th>Khách đã trả</th><th>Hạn thanh toán</th></tr></thead><tbody>
-   ${chuaXong.map(x => `<tr><td style="min-width:200px"><a href="#" title="${esc(x.ten)} – xem thanh toán" onclick="moThanhToan('${x.id}');return false">💰 ${esc(tenNgan(x))}</a> <a href="#hd/${x.id}" title="Xem thư mục" style="text-decoration:none;font-weight:400">📁</a><div class="muted" style="font-size:11.5px">${esc(x.nam)}${x.tram && laAdmin() ? ' · Trâm' : ''}</div></td><td>${esc(x.doiTac || '—')}</td><td class="s">${gt(x) ? fTien(gt(x)) : '—'}</td><td style="white-space:nowrap">${esc(x.ngayKy || '—')}</td><td>${buoc(x)}</td><td>${tra(x)}</td><td>${st(x) === 2 ? `<span id="hanA_${x.id}">${x.id in HAN_TT ? veHan(HAN_TT[x.id]) : '<span class="muted" style="font-size:11px">đang đọc…</span>'}</span>` : '<span class="muted" style="font-size:12px">chưa xuất hóa đơn</span>'}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Không có hợp đồng đang làm</td></tr>'}
+   ${chuaXong.map(x => `<tr><td style="min-width:230px">${oHD(x, 0)}<div class="muted" style="font-size:11.5px">${esc(x.nam)}${x.tram && laAdmin() ? ' · Trâm' : ''}</div></td><td>${esc(x.doiTac || '—')}</td><td class="s">${gt(x) ? fTien(gt(x)) : '—'}</td><td style="white-space:nowrap">${esc(x.ngayKy || '—')}</td><td>${buoc(x)}</td><td>${tra(x)}</td><td>${st(x) === 2 && x.dau ? `<span id="hanA_${x.id}">${x.id in HAN_TT ? veHan(HAN_TT[x.id]) : '<span class="muted" style="font-size:11px">đang đọc…</span>'}</span>` : st(x) === 2 ? '<span class="muted" style="font-size:12px">xem dòng trên</span>' : '<span class="muted" style="font-size:12px">chưa xuất hóa đơn</span>'}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Không có hợp đồng đang làm</td></tr>'}
    </tbody></table></div></div>`;
   // kết quả kinh doanh (chỉ tài khoản xem được Báo cáo tài chính)
   if (ST.goc.some(g => g.k === 'bctc')) h += `<div id="thKQ" class="tcb" style="margin-bottom:12px"><div class="loading">Đang tải kết quả kinh doanh…</div></div>`;
   // danh sách đầy đủ trong kỳ (giữ như cũ)
   h += `<h3 style="color:var(--navy);margin:14px 0 8px">Danh sách hợp đồng ${kyTen} (${loc.length})</h3>
    <div class="card thtb" style="overflow-x:auto"><table><thead><tr><th>Năm</th><th>Hợp đồng</th><th style="text-align:right">Giá trị HĐ (đ)</th><th class="dt">Ngày ký</th><th class="dt">Ngày kết thúc</th><th>Đối tác</th><th>Tình trạng</th></tr></thead><tbody>
-   ${loc.map(x => `<tr><td data-l="Năm">${esc(x.nam)}</td><td class="nm" style="min-width:240px;word-break:break-word"><a href="#" style="font-weight:600" title="Xem thanh toán hợp đồng" onclick="moThanhToan('${x.id}');return false">💰 ${esc(x.ten)}</a> <a href="#hd/${x.id}" title="Xem tất cả file trong thư mục" style="font-size:12.5px;text-decoration:none">📁</a>${x.tram && laAdmin() ? ' <span class="badge">Trâm</span>' : ''}</td><td class="so" data-l="Giá trị HĐ" style="text-align:right;white-space:nowrap">${x.giaTri ? fTien(gt(x)) : '—'}</td><td class="dt" data-l="Ngày ký">${esc(x.ngayKy || '—')}</td><td class="dt" data-l="Kết thúc"><div class="kt"><span>${esc(x.ngayKT || '—')}</span>${(x.ketThuc || []).map(d => `<div><a href="#" style="font-size:12px" title="${esc(d.ten)}" onclick="moTep('${d.id}');return false">${d.loai === 'Hóa đơn' ? '🧾' : '📋'} ${esc(d.loai)}</a></div>`).join('')}</div></td><td data-l="Đối tác">${esc(x.doiTac || '—')}</td>
-    <td data-l="Tình trạng">${bTT(st(x))}${st(x) === 2 ? `<span id="han_${x.id}">${x.id in HAN_TT ? veHan(HAN_TT[x.id]) : '<div class="muted" style="font-size:11px">⏳ đang đọc hạn TT…</div>'}</span>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Không có hợp đồng phù hợp</td></tr>'}
-   </tbody></table></div></div>`;
+   ${loc.map(x => `<tr><td data-l="Năm">${esc(x.nam)}</td><td class="nm" style="min-width:260px;word-break:break-word">${oHD(x, 0)}${x.tram && laAdmin() ? ' <span class="badge">Trâm</span>' : ''}</td><td class="so" data-l="Giá trị HĐ" style="text-align:right;white-space:nowrap">${x.giaTri ? fTien(gt(x)) : '—'}</td><td class="dt" data-l="Ngày ký">${esc(x.ngayKy || '—')}</td><td class="dt" data-l="Kết thúc"><div class="kt"><span>${esc(x.ngayKT || '—')}</span>${(x.dau ? x.ketThuc || [] : []).map(d => `<div><a href="#" style="font-size:12px" title="${esc(d.ten)}" onclick="moTep('${d.id}');return false">${d.loai === 'Hóa đơn' ? '🧾' : '📋'} ${esc(d.loai)}</a></div>`).join('')}</div></td><td data-l="Đối tác">${esc(x.doiTac || '—')}</td>
+    <td data-l="Tình trạng">${bTT(st(x))}${st(x) === 2 && x.dau ? `<span id="han_${x.id}">${x.id in HAN_TT ? veHan(HAN_TT[x.id]) : '<div class="muted" style="font-size:11px">⏳ đang đọc hạn TT…</div>'}</span>` : ''}</td></tr>`).join('') || '<tr><td colspan="7" class="empty">Không có hợp đồng phù hợp</td></tr>'}
+   </tbody></table></div>
+   ${boQua.length ? `<details style="margin-top:10px;font-size:12.5px"><summary class="muted" style="cursor:pointer">Không tính ${boQua.length} thư mục vì không có file hợp đồng (tên file bắt đầu bằng HĐ-…, .pdf hoặc .docx)</summary><div style="margin-top:6px;line-height:1.9">${boQua.map(x => `<a href="#hd/${x.id}" style="margin-right:12px">📁 ${esc(x.ten)}</a>`).join('')}</div></details>` : ''}</div>`;
   $('main').innerHTML = h;
-  napHanTH(cho);
+  napHanTH(cho.filter(x => x.dau));
   if (ST.goc.some(g => g.k === 'bctc')) napKQ();
 }
 const rutGon = s => String(s || '').replace(/^(Công ty|Cty)\s+(cổ phần|CP|TNHH( MTV| một thành viên)?)\s*/i, '').replace(/\s+/g, ' ').trim();
@@ -1025,7 +1063,7 @@ async function napKQ() {   // khung "Kết quả kinh doanh" lấy từ dữ li�
    <div class="kpis">${o3('Doanh thu ' + y + (tam ? ' (tạm tính)' : ''), fTr(dt || 0), '#2f6fd6', P ? 'Năm ' + (+y - 1) + ': ' + fTr(v(P, '01') || 0) + ' đ · ' + pct(dt, v(P, '01')) : '')}
     ${o3('Lãi/lỗ trước thuế', `<span class="${lt < 0 ? 'dn' : ''}">${fTr(lt || 0)}</span>`, '#166534', P ? 'Năm ' + (+y - 1) + ': ' + fTr(v(P, '50') || 0) + ' đ' : '')}
     ${o3('Nợ vay ngân hàng', fTr(no(N) || 0), '#c0392b', P ? 'Đầu năm: ' + fTr(no(P) || 0) + ' đ' : '')}
-    ${o3('Hợp đồng ký năm ' + y, (TH || []).filter(x => x.nam === y && !/can xoa/i.test(boDau(x.ten))).length, 'var(--navy)', 'Giá trị: ' + fTr((TH || []).filter(x => x.nam === y && !/can xoa/i.test(boDau(x.ten))).reduce((s, x) => s + (+String(x.giaTri || '').replace(/\D/g, '') || 0), 0)) + ' đ', 'HĐ')}</div>`;
+    ${o3('Hợp đồng ký năm ' + y, THR.filter(x => x.nam === y).length, 'var(--navy)', 'Giá trị: ' + fTr(THR.filter(x => x.nam === y).reduce((s, x) => s + (+String(x.giaTri || '').replace(/\D/g, '') || 0), 0)) + ' đ', 'HĐ')}</div>`;
   const K = [['Doanh thu', '01'], ['Giá vốn hàng bán', '11'], ['Lợi nhuận gộp', '20'], ['Chi phí quản lý doanh nghiệp', '24'], ['Chi phí lãi vay', '22'], ['Thu nhập khác', '31'], ['Lãi/lỗ trước thuế', '50']];
   h += `<div style="overflow-x:auto"><table class="tct"><thead><tr><th>Chỉ tiêu (đ)</th><th class="s">${nhan}</th>${P ? `<th class="s">Năm ${+y - 1}</th><th class="s">% so ${+y - 1}</th>` : ''}${P2 ? `<th class="s">Năm ${+y - 2}</th>` : ''}</tr></thead><tbody>
    ${K.filter(k => v(N, k[1]) != null || v(P, k[1]) != null).map(k => `<tr class="${k[1] === '50' ? 'tong' : k[1] === '20' ? 'nhom' : ''}"><td>${k[0]}</td><td class="s">${fT(v(N, k[1]))}</td>${P ? `<td class="s">${fT(v(P, k[1]))}</td><td class="s">${k[1] === '50' ? '' : pct(v(N, k[1]), v(P, k[1]), ['11', '24', '22'].includes(k[1]))}</td>` : ''}${P2 ? `<td class="s">${fT(v(P2, k[1]))}</td>` : ''}</tr>`).join('')}
