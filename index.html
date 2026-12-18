@@ -212,8 +212,8 @@ const ST = { tk: '', me: null, goc: [], cache: {}, vai: '', qt: false };
 const QTEN = { admin: 'Quản trị', hd: 'Hợp đồng', hdon: 'Hóa đơn', tram: 'Hợp đồng – chỉ thư mục Trâm' };
 const ICON_GOC = { hd: '📑', hdon: '🧾', bctc: '📈', tram: '🗂️' };
 
-/* ---- lưu phiên (sessionStorage, hoặc localStorage nếu "Ghi nhớ") ---- */
-function luuPhien(nho) { try { const v = JSON.stringify({ tk: ST.tk, me: ST.me, goc: ST.goc, vai: ST.vai, qt: ST.qt, han: Date.now() + 12 * 3600e3 }); (nho ? localStorage : sessionStorage).setItem('vp_hd', v); } catch (e) {} }
+/* ---- lưu phiên: localStorage, giữ đăng nhập tới khi bấm Thoát ---- */
+function luuPhien(nho) { try { const v = JSON.stringify({ tk: ST.tk, me: ST.me, goc: ST.goc, vai: ST.vai, qt: ST.qt, han: Date.now() + 3650 * 864e5 }); localStorage.setItem('vp_hd', v); } catch (e) {} }   // luôn ghi nhớ: không tự thoát, chỉ thoát khi bấm ⏻ Thoát
 function docPhien() { for (const s of [sessionStorage, localStorage]) { try { const v = JSON.parse(s.getItem('vp_hd') || 'null'); if (v && v.tk && v.han > Date.now()) return v; } catch (e) {} } return null; }
 function xoaPhien() { try { sessionStorage.removeItem('vp_hd'); localStorage.removeItem('vp_hd'); } catch (e) {} }
 
