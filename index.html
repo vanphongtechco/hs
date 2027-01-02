@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Hồ sơ nội bộ – Vân Phong</title>
+<link rel="icon" href="logo.png">
+<style>
+*{box-sizing:border-box}
+body{margin:0}
+.hide{display:none!important}
+#vLogin,#vTai{min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f1b2a;padding:20px;font:15px/1.5 system-ui,"Segoe UI",Arial,sans-serif;color:#1d2733}
+#vTai{color:#cbd5e1;flex-direction:column;gap:14px;text-align:center}
+#vTai button{padding:9px 18px;border:0;border-radius:8px;background:#1f8a4c;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+.lg{background:#fff;border-radius:14px;padding:28px 26px;width:min(380px,92vw);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+.lg .h{display:flex;gap:12px;align-items:center;margin-bottom:18px}
+.lg .h img{width:52px;height:52px;border-radius:50%;border:1px solid #e3e8ee;object-fit:contain;background:#fff}
+.lg .h b{display:block;font-size:16px}
+.lg .h span{font-size:12.5px;color:#1f8a4c;font-weight:700;letter-spacing:.5px}
+.lg label{display:block;font-size:13px;margin:10px 0 4px;color:#4b5563}
+.lg input{width:100%;padding:10px 12px;border:1px solid #cfd6df;border-radius:8px;font-size:15px}
+.lg button{margin-top:16px;width:100%;padding:11px;border:0;border-radius:8px;background:#1f8a4c;color:#fff;font-size:15px;font-weight:700;cursor:pointer}
+.lg button:disabled{opacity:.6}
+#lgMsg{margin-top:10px;font-size:13.5px;color:#c0392b;min-height:20px}
+.lg .g{margin-top:14px;font-size:12px;color:#6b7280;text-align:center}
+</style>
+</head>
+<body>
+<section id="vTai" class="hide"><div id="taiMsg">Đang mở hồ sơ…</div><button id="taiLai" class="hide">Thử lại</button></section>
+<section id="vLogin" class="hide">
+ <form class="lg" id="lgF" autocomplete="on">
+  <div class="h"><img src="logo-icon.png" alt=""><div><b>VÂN PHONG</b><span>HỒ SƠ NỘI BỘ · CỔNG HỒ SƠ</span></div></div>
+  <label for="lgU">Tên đăng nhập</label><input id="lgU" autocomplete="username" autocapitalize="off" spellcheck="false" required>
+  <label for="lgP">Mật khẩu</label><input id="lgP" type="password" autocomplete="current-password" required>
+  <button id="lgBtn">Đăng nhập</button><div id="lgMsg"></div>
+  <div class="g">Hệ thống nội bộ – chỉ dành cho tài khoản được Vân Phong cấp.</div>
+ </form>
+</section>
+<script>
+/* Trang mở đầu: chỉ có màn hình đăng nhập. Mã của trang nằm trong thư mục riêng trên Drive,
+   máy chủ chỉ trả về sau khi đăng nhập. Đưa bản mới: thả file hs-web-….html vào thư mục đó. */
+(function () {
+  'use strict';
+  const API = 'https://script.google.com/macros/s/AKfycbwYDoiglv15G58Hr17UUqXYVA9Q3_enoTtYvoF-Gne7muJQcjWGC2lRq-OUdcRCy5bs/exec';
+  const KHO = 'vp-hs-web', KHOA = '/__hs_web__';
+  const $ = id => document.getElementById(id);
+  const doc = () => { for (const k of ['sessionStorage', 'localStorage']) { try { const v = JSON.parse(window[k].getItem('vp_hd') || 'null'); if (v && v.tk && v.han > Date.now()) return v; } catch (e) {} } return null; };
+  const xoa = () => { for (const k of ['sessionStorage', 'localStorage']) { try { window[k].removeItem('vp_hd'); } catch (e) {} } };
+
+  function goi(data, song, tong) {   // lệnh chỉ đọc: Google đôi khi treo, sau 6 giây gửi thêm một yêu cầu song song (tối đa `song`)
+    const body = JSON.stringify(data), acs = [];
+    return new Promise((ok, loi) => {
+      let xong = false, sai = 0, n = 0, t1, t2;
+      const het = (f, v) => { if (xong) return; xong = true; clearInterval(t1); clearTimeout(t2); acs.forEach(a => { try { a.abort(); } catch (e) {} }); f(v); };
+      const ban = () => {
+        if (xong || n >= song) return; const ac = new AbortController(); acs.push(ac); n++;
+        fetch(API, { method: 'POST', signal: ac.signal, headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body }).then(r => r.json())
+          .then(v => het(ok, v), () => { if (++sai >= song) het(loi, new Error('Lỗi kết nối máy chủ')); else ban(); });
+      };
+      t1 = setInterval(ban, 6000); t2 = setTimeout(() => het(loi, new Error('Máy chủ phản hồi quá lâu')), tong);
+      ban();
+    });
+  }
+  const layKho = async () => { try { const r = await (await caches.open(KHO)).match(KHOA); if (!r) return null; const o = await r.json(); return o && o.v && duMa(o.html) ? o : null; } catch (e) { return null; } };
+  const ghiKho = async o => { try { await (await caches.open(KHO)).put(KHOA, new Response(JSON.stringify(o), { headers: { 'Content-Type': 'application/json' } })); } catch (e) {} };
+  const xoaKho = async () => { try { await caches.delete(KHO); } catch (e) {} };
+  const duMa = h => typeof h === 'string' && h.length > 50000 && /<\/html>\s*$/i.test(h);
+
+  function hienMa(html) { document.open(); document.write(html); document.close(); }
+  function hienDN(m) { $('vTai').classList.add('hide'); $('vLogin').classList.remove('hide'); $('lgBtn').disabled = false; $('lgBtn').textContent = 'Đăng nhập'; $('lgMsg').textContent = m || ''; setTimeout(() => { const u = $('lgU'); if (u) u.focus(); }, 50); }
+  function hienTai(m, loi) { $('vLogin').classList.add('hide'); $('vTai').classList.remove('hide'); $('taiMsg').textContent = m; $('taiLai').classList.toggle('hide', !loi); }
+
+  function baoMoi() {   // không tự tải lại: có thể đang nhập dở
+    if (document.getElementById('hsBanMoi')) return;
+    const b = document.createElement('button'); b.id = 'hsBanMoi'; b.type = 'button'; b.textContent = 'hs có bản mới, bấm để tải lại';
+    b.style.cssText = 'position:fixed;left:50%;bottom:18px;transform:translateX(-50%);z-index:9999;border:0;border-radius:20px;padding:10px 18px;background:#F07C1B;color:#fff;font:600 14px system-ui,Arial,sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.3);cursor:pointer';
+    b.onclick = () => location.reload(); document.body.appendChild(b);
+  }
+  async function mo(s) {
+    const cu = await layKho();
+    if (cu) {   // đã có mã trên máy: hiện ngay, hỏi bản mới sau
+      hienMa(cu.html);
+      try {
+        const r = await goi({ action: 'web', tk: s.tk, v: cu.v }, 2, 60000);
+        if (r.ok && !r.nguyen && duMa(r.html)) { await ghiKho({ v: r.v, html: r.html }); baoMoi(); }
+        else if (!r.ok && r.het) { await xoaKho(); xoa(); location.reload(); }
+      } catch (e) {}
+      return;
+    }
+    hienTai('Đang mở hồ sơ…');
+    try {
+      const r = await goi({ action: 'web', tk: s.tk }, 3, 60000);
+      if (!r.ok) { if (r.het) { xoa(); return hienDN(r.err); } throw new Error(r.err || 'Lỗi máy chủ'); }
+      if (!duMa(r.html)) throw new Error('Mã trang tải về chưa đủ');
+      await ghiKho({ v: r.v, html: r.html }); hienMa(r.html);
+    } catch (e) { hienTai(e.message + '. Bấm Thử lại.', true); }
+  }
+  $('taiLai').onclick = () => { const s = doc(); s ? mo(s) : hienDN(); };
+  $('lgF').onsubmit = async ev => {
+    ev.preventDefault(); const u = $('lgU').value.trim().toLowerCase(), p = $('lgP').value;
+    $('lgMsg').textContent = ''; $('lgBtn').disabled = true; $('lgBtn').textContent = 'Đang kiểm tra…';
+    try {
+      const r = await goi({ action: 'login', u, p }, 1, 120000);   // đăng nhập: gửi đúng 1 lần
+      if (!r.ok) throw new Error(r.err || 'Lỗi máy chủ');
+      const s = { tk: r.tk, me: r.me, goc: r.goc, vai: '', qt: r.me.quyen.includes('admin'), han: Date.now() + 3650 * 864e5 };
+      try { localStorage.setItem('vp_hd', JSON.stringify(s)); } catch (e) { throw new Error('Trình duyệt đang chặn lưu dữ liệu, không mở được hồ sơ'); }
+      $('lgP').value = ''; await mo(s);
+    } catch (e) { hienDN(e.message); }
+  };
+  const s0 = doc(); s0 ? mo(s0) : hienDN();
+})();
+</script>
+</body>
+</html>
